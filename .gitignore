@@ -8,3 +8,5 @@ uploads/audio/*
 !uploads/audio/.gitkeep
 .env
 tmp/
+uploads/videos/*
+tmp-claude/

@@ -26,6 +26,7 @@ const mediaReduceRoutes = require('./routes/media-reduce');
 const spotifyRoutes = require('./routes/spotify');
 const deckRoutes = require('./routes/deck');
 const claudeRoutes = require('./routes/claude');
+const claudeMedia = require('./routes/claude-media');
 const auth = require('./auth');
 const { attachSocketHandlers } = require('./sockets/game');
 
@@ -53,6 +54,8 @@ app.use('/api', uploadRoutes);
 
 // Conexión con Claude (MCP): entra con su clave, no con la sesión (ver routes/claude.js)
 app.use('/mcp', claudeRoutes.mcpRouter);
+// Enlaces de subida que crea Claude («enlace_subida»): entran con el código del enlace, sin sesión
+app.use('/subir', claudeMedia.linkRouter);
 
 // Health-check para keepalive en Render (los WebSockets no cuentan como tráfico HTTP).
 app.get('/ping', (req, res) => res.send('ok'));
@@ -86,7 +89,7 @@ app.get('/screen/:gameId', (req, res) => {
 });
 app.use('/admin',    express.static(path.join(__dirname, 'public', 'admin')));
 app.use('/shared',   express.static(path.join(__dirname, 'public', 'shared')));
-app.use('/uploads',  express.static(UPLOADS_DIR), mediaReduceRoutes.movedRedirect); // foto reducida con otro formato → URL nueva
+app.use('/uploads',  claudeMedia.uploadsHeaders, express.static(UPLOADS_DIR), mediaReduceRoutes.movedRedirect); // foto reducida con otro formato → URL nueva
 app.use(express.static(path.join(__dirname, 'public'))); // legacy `/` y assets sueltos (espera.jpg, etc.)
 
 // Handlers de Socket.io (los listeners se enganchan al objeto io una sola vez al arrancar).

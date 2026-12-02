@@ -81,7 +81,8 @@ async function bundleServer() {
         legalComments: 'none',
         logLevel: 'silent',
         // nativo (va aparte) · opcionales de ws (se cargan en try/catch) · solo para montar el kit
-        external: ['better-sqlite3', 'bufferutil', 'utf-8-validate', 'esbuild'],
+        // jimp (imágenes de la conexión con Claude) no va: en el kit no hay conexión con Claude
+        external: ['better-sqlite3', 'bufferutil', 'utf-8-validate', 'esbuild', 'jimp', '@jimp/*'],
         plugins: [dirnamePlugin],
     });
     return Buffer.from(out.outputFiles[0].contents);

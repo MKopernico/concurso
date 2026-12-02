@@ -27,6 +27,7 @@ const Cifras = require('../public/shared/cifras.js');
 const Letras = require('../public/shared/letras.js');
 const LetrasDict = require('../letras-dict.js');
 const Guide = require('./claude-guide');
+const Media = require('./claude-media');
 
 const ENABLED = process.env.GAMESHOW_KIT !== '1';
 const SERVER_VERSION = '1.0.0';
@@ -870,6 +871,9 @@ const TOOLS = [
         run: (a) => checkGame(getGame(a.game_id).id),
     },
 ];
+// Medios: subir, ver, editar y gráficos (routes/claude-media.js)
+TOOLS.push(...Media.TOOLS);
+Media.setLogger(addLog);
 const TOOL_MAP = new Map(TOOLS.map(t => [t.name, t]));
 
 function reorder(table, col, val, order, what) {
@@ -886,22 +890,24 @@ function reorder(table, col, val, order, what) {
 function toolList() {
     return TOOLS.map(t => ({
         name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema,
-        annotations: { title: t.title, readOnlyHint: !!t.readOnly, destructiveHint: !!t.destructive, idempotentHint: !!t.readOnly, openWorldHint: false },
+        annotations: { title: t.title, readOnlyHint: !!t.readOnly, destructiveHint: !!t.destructive, idempotentHint: !!t.readOnly, openWorldHint: !!t.openWorld },
     }));
 }
 
-function callTool(name, args, key) {
+async function callTool(name, args, key, origin) {
     const tool = TOOL_MAP.get(name);
     if (!tool) return { content: [{ type: 'text', text: `Herramienta «${name}» desconocida.` }], isError: true };
-    const ctx = {};
+    const ctx = { key, origin };
     try {
-        const out = tool.run(isObj(args) ? args : {}, ctx);
+        const out = await tool.run(isObj(args) ? args : {}, ctx);
         if (tool.mutates) addLog({ key: key.name, tool: name, ok: true, ...(ctx.log || {}) });
+        if (out && Array.isArray(out.content)) return { content: out.content }; // con imágenes
         const text = out && typeof out.text === 'string' && Object.keys(out).length === 1 ? out.text : JSON.stringify(out);
         return { content: [{ type: 'text', text }] };
     } catch (e) {
-        const msg = e instanceof ToolError ? e.message : 'Error interno: ' + e.message;
-        if (!(e instanceof ToolError)) console.error('[claude] ' + name + ': ' + (e.stack || e.message));
+        const known = e instanceof ToolError || e.toolError;
+        const msg = known ? e.message : 'Error interno: ' + e.message;
+        if (!known) console.error('[claude] ' + name + ': ' + (e.stack || e.message));
         if (tool.mutates) addLog({ key: key.name, tool: name, ok: false, summary: msg.slice(0, 300) });
         return { content: [{ type: 'text', text: msg }], isError: true };
     }
@@ -922,7 +928,7 @@ function overQuota(keyId) {
 function rpcResult(id, result) { return { jsonrpc: '2.0', id, result }; }
 function rpcError(id, code, message) { return { jsonrpc: '2.0', id: id === undefined ? null : id, error: { code, message } }; }
 
-function handleMessage(msg, key) {
+async function handleMessage(msg, key, origin) {
     if (!isObj(msg) || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
         return isObj(msg) && ('result' in msg || 'error' in msg) ? null : rpcError(msg && msg.id, -32600, 'Petición JSON-RPC no válida');
     }
@@ -942,7 +948,7 @@ function handleMessage(msg, key) {
         }
         case 'ping': result = {}; break;
         case 'tools/list': result = { tools: toolList() }; break;
-        case 'tools/call': result = callTool(str(p.name), p.arguments, key); break;
+        case 'tools/call': result = await callTool(str(p.name), p.arguments, key, origin); break;
         case 'resources/list': result = { resources: [] }; break;
         case 'resources/templates/list': result = { resourceTemplates: [] }; break;
         case 'prompts/list': result = { prompts: [] }; break;
@@ -959,7 +965,7 @@ function bearer(req) {
     return m ? m[1] : null;
 }
 
-function mcpPost(req, res) {
+async function mcpPost(req, res) {
     if (!ENABLED) return res.status(404).json({ error: 'No disponible en el kit offline' });
     // Protección DNS rebinding: una página web no puede llamar con el navegador de alguien
     const origin = req.get('origin');
@@ -979,9 +985,15 @@ function mcpPost(req, res) {
     touchKey(key.id);
     const body = req.body;
     if (body === undefined || body === null || (typeof body !== 'object')) return res.status(400).json(rpcError(null, -32700, 'Se esperaba JSON'));
-    const out = Array.isArray(body) ? body.map(m => handleMessage(m, key)).filter(Boolean) : handleMessage(body, key);
-    if (out === null || (Array.isArray(out) && !out.length)) return res.status(202).end();
-    res.json(out);
+    const self = `${req.protocol}://${req.get('host')}`;
+    try {
+        const out = Array.isArray(body) ? (await Promise.all(body.map(m => handleMessage(m, key, self)))).filter(Boolean) : await handleMessage(body, key, self);
+        if (out === null || (Array.isArray(out) && !out.length)) return res.status(202).end();
+        res.json(out);
+    } catch (e) {
+        console.error('[claude] ' + (e.stack || e.message));
+        res.status(500).json(rpcError(null, -32603, 'Error interno'));
+    }
 }
 function mcpOther(req, res) {
     if (!ENABLED) return res.status(404).end();

@@ -965,7 +965,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-cf
 function openPasswordModal() { return openConfig('password'); }
 
 // ── Claude: claves del conector (la clave solo se ve al crearla) y registro ──
-const CL_TOOLS = { crear_juego: 'Crear juego', editar_juego: 'Editar juego', duplicar_juego: 'Duplicar juego', crear_ronda: 'Crear ronda', editar_ronda: 'Editar ronda', borrar_ronda: 'Borrar ronda', ordenar_rondas: 'Ordenar rondas', crear_preguntas: 'Crear preguntas', editar_pregunta: 'Editar pregunta', borrar_pregunta: 'Borrar pregunta', ordenar_preguntas: 'Ordenar preguntas' };
+const CL_TOOLS = { crear_juego: 'Crear juego', editar_juego: 'Editar juego', duplicar_juego: 'Duplicar juego', crear_ronda: 'Crear ronda', editar_ronda: 'Editar ronda', borrar_ronda: 'Borrar ronda', ordenar_rondas: 'Ordenar rondas', crear_preguntas: 'Crear preguntas', editar_pregunta: 'Editar pregunta', borrar_pregunta: 'Borrar pregunta', ordenar_preguntas: 'Ordenar preguntas', enlace_subida: 'Enlace de subida', subida: 'Archivos subidos', descargar_medio: 'Descargar archivo', editar_imagen: 'Editar imagen', crear_grafico: 'Crear gráfico' };
 async function refreshClaude() {
     let d;
     try { d = await api('/claude/status'); } catch (e) { document.getElementById('cl-keys').innerHTML = '<p style="margin:0">' + esc(e.message) + '</p>'; return; }

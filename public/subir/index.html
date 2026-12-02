@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>GameShow · Subir archivos</title>
+<style>
+:root { --bg: #121217; --surface: #1c1c24; --surface2: #262631; --border: #33333d; --text: #e4e4e7; --text2: #9898a6; --accent: #00d4ff; --ok: #22c55e; --danger: #ef4444; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; min-height: 100vh; padding: 24px 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 28px; max-width: 640px; margin: 0 auto; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+h1 { font-size: 20px; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+.sub { color: var(--text2); font-size: 14px; line-height: 1.5; margin-bottom: 18px; }
+.note { background: var(--surface2); border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-bottom: 16px; }
+.drop { border: 2px dashed var(--border); border-radius: 12px; padding: 34px 16px; text-align: center; color: var(--text2); transition: border-color .15s, background .15s; }
+.drop.over { border-color: var(--accent); background: rgba(0,212,255,.06); color: var(--text); }
+.drop b { display: block; color: var(--text); font-size: 17px; margin-bottom: 6px; }
+.btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.btn { background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.limits { font-size: 12px; color: var(--text2); margin-top: 12px; text-align: center; }
+#summary { margin: 18px 0 8px; font-size: 14px; min-height: 20px; }
+#summary.done { color: var(--ok); font-weight: 600; }
+.list { display: flex; flex-direction: column; gap: 4px; }
+.row { display: flex; gap: 10px; align-items: baseline; font-size: 13px; padding: 6px 0; border-top: 1px solid var(--border); }
+.row .st { flex: 0 0 18px; text-align: center; }
+.row .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.row .nm small { display: block; color: var(--text2); }
+.row.bad .nm small { color: #fca5a5; }
+.gone { text-align: center; padding: 30px 0; }
+</style>
+</head>
+<body>
+<div class="card">
+    <h1>Subir archivos</h1>
+    <p class="sub">Lo que subas aquí va a la biblioteca de medios de GameShow para que Claude lo use en tus juegos. Las fotos se reducen solas.</p>
+    <div id="note" class="note" style="display:none"></div>
+    <div id="main">
+        <div class="drop" id="drop">
+            <b>Arrastra aquí los archivos o una carpeta</b>
+            Imágenes, audios y vídeos
+            <div class="btns">
+                <button type="button" class="btn" id="pickFiles">Elegir archivos</button>
+                <button type="button" class="btn ghost" id="pickFolder">Elegir una carpeta</button>
+            </div>
+            <input type="file" id="files" multiple accept="image/*,audio/*,video/mp4,video/webm" hidden>
+            <input type="file" id="folder" webkitdirectory multiple hidden>
+        </div>
+        <div class="limits">Fotos hasta 25 MB (jpg, png, webp; se reducen solas), GIF y SVG hasta 10 MB · audios hasta 30 MB (mp3, m4a, wav, ogg) · vídeos hasta 50 MB (mp4, webm)</div>
+        <div id="summary"></div>
+        <div class="list" id="list"></div>
+    </div>
+</div>
+<script src="/shared/image-shrink.js"></script>
+<script>
+(function () {
+    var token = location.pathname.split('/').filter(Boolean).pop();
+    var base = '/subir/' + encodeURIComponent(token);
+    var main = document.getElementById('main');
+    var listEl = document.getElementById('list');
+    var summary = document.getElementById('summary');
+    var queue = [], busy = false, okCount = 0, badCount = 0, skipped = 0;
+    var ACCEPT = /^(image\/|audio\/|video\/(mp4|webm))/;
+    var EXT_OK = /\.(jpe?g|png|gif|webp|svg|mp3|m4a|wav|ogg|aac|mp4|webm)$/i;
+
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function gone(msg) { main.innerHTML = '<div class="gone"><b>' + esc(msg) + '</b><p class="sub" style="margin-top:8px">Pídele a Claude un enlace nuevo.</p></div>'; }
+
+    fetch(base + '/estado').then(function (r) { return r.json(); }).then(function (d) {
+        if (!d.ok) return gone(d.error || 'Este enlace ha caducado.');
+        if (d.note) { var n = document.getElementById('note'); n.textContent = d.note; n.style.display = ''; }
+        if (d.files && d.files.length) { okCount = d.files.length; showSummary(); }
+    }).catch(function () {});
+
+    function showSummary() {
+        var left = queue.length + (busy ? 1 : 0);
+        if (left) { summary.className = ''; summary.textContent = 'Subiendo… quedan ' + left + '.'; return; }
+        if (!okCount && !badCount) { summary.textContent = ''; return; }
+        summary.className = okCount ? 'done' : '';
+        summary.textContent = (okCount ? '✓ ' + okCount + ' archivo' + (okCount > 1 ? 's' : '') + ' en la biblioteca. Ya puedes decirle a Claude que están subidos.' : '')
+            + (badCount ? ' · ' + badCount + ' con error' : '') + (skipped ? ' · ' + skipped + ' omitido' + (skipped > 1 ? 's' : '') + ' (no son imagen, audio ni vídeo)' : '');
+    }
+
+    function add(files) {
+        files.forEach(function (f) {
+            if (f.name.charAt(0) === '.' || !(ACCEPT.test(f.type) || EXT_OK.test(f.name))) { skipped++; return; }
+            var row = document.createElement('div');
+            row.className = 'row';
+            row.innerHTML = '<span class="st">…</span><span class="nm">' + esc(f.webkitRelativePath || f.name) + '<small>En cola</small></span>';
+            listEl.appendChild(row);
+            queue.push({ file: f, row: row });
+        });
+        showSummary();
+        next();
+    }
+
+    function next() {
+        if (busy || !queue.length) { showSummary(); return; }
+        busy = true;
+        var item = queue.shift();
+        var small = item.row.querySelector('small');
+        small.textContent = 'Subiendo…';
+        showSummary();
+        var prep = /^image\//.test(item.file.type) && window.ImageShrink ? ImageShrink.shrink(item.file) : Promise.resolve({ file: item.file });
+        prep.then(function (r) {
+            var fd = new FormData();
+            fd.append('file', r.file, item.file.name);
+            return fetch(base, { method: 'POST', body: fd }).then(function (res) { return res.json(); });
+        }).then(function (d) {
+            var f = d.files && d.files[0];
+            if (f && !f.error) {
+                okCount++;
+                item.row.querySelector('.st').textContent = '✓';
+                small.textContent = f.url.split('/').pop() + (f.width ? ' · ' + f.width + '×' + f.height : '') + ' · ' + f.size_kb + ' KB';
+            } else {
+                badCount++;
+                item.row.className = 'row bad';
+                item.row.querySelector('.st').textContent = '✗';
+                small.textContent = (f && f.error) || d.error || 'No se pudo subir';
+                if (/caducado/.test(d.error || '')) { queue = []; }
+            }
+        }).catch(function () {
+            badCount++;
+            item.row.className = 'row bad';
+            item.row.querySelector('.st').textContent = '✗';
+            small.textContent = 'Sin conexión: vuelve a intentarlo';
+        }).then(function () { busy = false; next(); });
+    }
+
+    // Carpetas arrastradas: se recorren enteras
+    function walk(entry, out) {
+        return new Promise(function (resolve) {
+            if (entry.isFile) return entry.file(function (f) { out.push(f); resolve(); }, function () { resolve(); });
+            if (!entry.isDirectory) return resolve();
+            var reader = entry.createReader(), all = [];
+            (function read() {
+                reader.readEntries(function (batch) {
+                    if (!batch.length) return Promise.all(all.map(function (e) { return walk(e, out); })).then(resolve);
+                    all = all.concat(Array.prototype.slice.call(batch)); read();
+                }, function () { resolve(); });
+            })();
+        });
+    }
+
+    var drop = document.getElementById('drop');
+    ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove('over'); }); });
+    document.addEventListener('dragover', function (e) { e.preventDefault(); });
+    document.addEventListener('drop', function (e) { e.preventDefault(); });
+    drop.addEventListener('drop', function (e) {
+        e.preventDefault();
+        var items = e.dataTransfer.items;
+        if (items && items.length && items[0].webkitGetAsEntry) {
+            var entries = Array.prototype.map.call(items, function (it) { return it.webkitGetAsEntry(); }).filter(Boolean);
+            var out = [];
+            Promise.all(entries.map(function (en) { return walk(en, out); })).then(function () { add(out); });
+        } else add(Array.prototype.slice.call(e.dataTransfer.files));
+    });
+    var files = document.getElementById('files'), folder = document.getElementById('folder');
+    document.getElementById('pickFiles').onclick = function () { files.click(); };
+    document.getElementById('pickFolder').onclick = function () { folder.click(); };
+    files.onchange = function () { add(Array.prototype.slice.call(files.files)); files.value = ''; };
+    folder.onchange = function () { add(Array.prototype.slice.call(folder.files)); folder.value = ''; };
+})();
+</script>
+</body>
+</html>

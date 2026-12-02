@@ -161,10 +161,29 @@ Config de ronda (además de los puntos): logo, background ("/uploads/images/…"
 
 const MEDIA = `# Medios
 
-- La biblioteca tiene imágenes (/uploads/images/), audios (/uploads/audio/) y vídeos (/uploads/videos/). «listar_medios» los busca por nombre.
-- Si citas un archivo que no existe, la pregunta se guarda igual pero te aviso: díselo al usuario.
-- Imágenes: horizontales para la pantalla; se ven bien hasta 1920 px. Audios: mp3. Vídeos: mp4.
-- (Próximamente: subir, ver y editar medios desde aquí.)`;
+La biblioteca tiene imágenes (/uploads/images/), audios (/uploads/audio/) y vídeos (/uploads/videos/). En preguntas y tema se usan SIEMPRE direcciones de la biblioteca (se precargan en los iPads y funcionan sin internet), nunca enlaces de fuera.
+
+## Buscar y ver
+- «listar_medios»: busca por nombre (todas las palabras, sin tildes). «hoja_miniaturas»: una imagen con miniaturas numeradas para elegir de un vistazo. «ver_medio»: ves una imagen en grande, sus medidas y qué juegos la usan.
+- Mira las imágenes antes de usarlas en «imagen», «aclara» o «precio»: que se entienda la respuesta y que no aparezca escrita en la foto.
+
+## Conseguir archivos
+- El usuario te da fotos, audios o vídeos en el chat → tú no puedes subir esos adjuntos: crea un enlace con «enlace_subida» y pásaselo; los arrastra (o una carpeta entera) y te avisa; luego «ver_subidas» te dice qué dirección tiene cada uno. Nombra el enlace con una «nota» clara.
+- Trabajas con archivos del ordenador (Claude Code, Cowork) → súbelos tú al mismo enlace con curl (el comando viene en la respuesta de «enlace_subida»). Si curl no llega a internet, dale el enlace al usuario.
+- Imagen de internet, de Canva (exporta el diseño y usa su enlace de descarga), de Google Drive o Dropbox («cualquiera con el enlace») → «descargar_medio». Usa solo imágenes que se puedan usar (las del usuario, las que crees, o de bancos libres); ante la duda, pregunta.
+- Gráficos sencillos (carteles de ronda, fondos, rótulos, marcadores de posición, iconos) → escríbelos en SVG con «crear_grafico». No ves cómo queda: diseños limpios, texto grande y centrado (text-anchor="middle"), Arial/Helvetica en negrita, buen contraste. Para algo vistoso o fotográfico, mejor Canva.
+- Nombres de archivo descriptivos («torre-eiffel», «logo-colegio-san-jose»): así se encuentran luego.
+
+## Editar
+- «editar_imagen» guarda siempre un archivo nuevo (la original no se toca) y te enseña el resultado: recortar, encuadrar a 16:9, redimensionar, rellenar con bandas, girar, voltear, brillo, contraste, grises, desenfocar o pixelar (entera o una zona), tapar una zona, quitar bordes, quitar la transparencia. Después pon la dirección nueva en la pregunta o el tema.
+- Si en la foto se lee la respuesta (un rótulo, un nombre): recórtala, o «pixelar»/«desenfocar» con «zona», o «tapar» ese rectángulo. Mira el resultado.
+
+## Medidas recomendadas
+- Pantalla (fondos, imagen fija, «imagen», «aclara», «precio»): horizontal 16:9, 1920×1080 (mínimo ~1280 de ancho). Encuadra a 16:9 las fotos verticales o rellénalas con bandas.
+- Logos (del juego, de tipo de prueba): PNG con fondo transparente, ~800 px de ancho.
+- Identidad (parejas con imagen): cuadradas o 4:3, todas parecidas.
+- Las fotos se guardan como mucho a 1920 px (se reducen solas). Audio: mp3. Vídeo: mp4 (máx. 50 MB).
+- Si citas un archivo que no existe, la pregunta se guarda igual pero te aviso: díselo al usuario.`;
 
 function typeSection(t) {
     const d = TYPES[t];
@@ -195,6 +214,7 @@ function guide(section) {
 const INSTRUCTIONS = `GameShow es la plataforma de concursos en directo de Kopérnico (eventos escolares y de grupos): coordinador en una tablet, un iPad por equipo y un proyector.
 Con estas herramientas puedes crear y editar juegos (rondas y preguntas de ${TYPE_LIST.length} tipos: ${TYPE_LIST.join(', ')}).
 Antes de crear o editar, lee la guía con la herramienta «guia» (una vez por conversación basta): tiene el formato exacto de cada tipo, los puntos, el tema y consejos.
+También puedes ver, subir (enlace de subida o descarga de internet), editar y crear imágenes: sección «medios» de la guía.
 Los juegos se crean en borrador; el usuario los publica. No se pueden borrar juegos ni tocar uno que esté en directo. Escribe en castellano con tildes y textos cortos.`;
 
 module.exports = { TYPES, TYPE_LIST, SECTIONS, guide, INSTRUCTIONS };
