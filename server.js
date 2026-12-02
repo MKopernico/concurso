@@ -25,6 +25,7 @@ const kitRoutes = require('./routes/kit');
 const mediaReduceRoutes = require('./routes/media-reduce');
 const spotifyRoutes = require('./routes/spotify');
 const deckRoutes = require('./routes/deck');
+const claudeRoutes = require('./routes/claude');
 const auth = require('./auth');
 const { attachSocketHandlers } = require('./sockets/game');
 
@@ -47,7 +48,11 @@ app.use('/api', kitRoutes.router); // kit offline descargable (⬇ Descargas del
 app.use('/api', mediaReduceRoutes); // «🗜 Reducir fotos pesadas» de la biblioteca
 app.use('/api', spotifyRoutes.router); // Spotify (añadido opcional del panel 🎵; no en el kit)
 app.use('/api', deckRoutes.router); // Stream Deck: claves del complemento «GameShow»
+app.use('/api', claudeRoutes.router); // Conexión con Claude: claves y registro (⚙ Configuración)
 app.use('/api', uploadRoutes);
+
+// Conexión con Claude (MCP): entra con su clave, no con la sesión (ver routes/claude.js)
+app.use('/mcp', claudeRoutes.mcpRouter);
 
 // Health-check para keepalive en Render (los WebSockets no cuentan como tráfico HTTP).
 app.get('/ping', (req, res) => res.send('ok'));

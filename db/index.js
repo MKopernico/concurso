@@ -22,6 +22,12 @@ db.pragma('foreign_keys = ON');
 const schemaSql = fs.readFileSync(SCHEMA_PATH, 'utf8');
 db.exec(schemaSql);
 
+// Columnas añadidas después (las BD antiguas no las tienen): created_by = 'claude' si lo creó Claude
+for (const [table, col, def] of [['games', 'created_by', 'TEXT']]) {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(c => c.name);
+    if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+}
+
 // Seed del juego "default" (retrocompat con el flujo legacy: el panel PIN del index.html lo usa transparentemente).
 function ensureDefaultGame() {
     const existing = db.prepare('SELECT id FROM games WHERE id = ?').get(DEFAULT_GAME_ID);

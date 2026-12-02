@@ -366,6 +366,14 @@ function roundsChanged(gameId) {
     if (s) broadcastDirector(_io, gameId, s);
 }
 
+// ¿Juego en directo? (coordinador o pantalla conectados ahora). Lo usa la conexión con Claude:
+// un juego así no se toca desde fuera para no cambiarle las preguntas a mitad de partida.
+function isLive(gameId) {
+    const rooms = _io && _io.sockets && _io.sockets.adapter && _io.sockets.adapter.rooms;
+    if (!rooms) return false;
+    return ((rooms.get(`directors:${gameId}`) || { size: 0 }).size + (rooms.get(`screens:${gameId}`) || { size: 0 }).size) > 0;
+}
+
 function publicView(state) {
     const { precioCifraCorrecta, precioTimeoutHandle, _timerHandle, _preCountdownHandle, _gameTheme, _sessionId, _rounds, _lastSnapshot, _gameId, _recovery, _tickAt, _ticks, _pic, _picDrawings, _padSocketId, ...rest } = state;
     rest.gameTheme = _gameTheme || {};
@@ -3885,4 +3893,4 @@ function attachSocketHandlers(io) {
     });
 }
 
-module.exports = { attachSocketHandlers, gameStates, resetGameForNewSession, roundsChanged, persistAll };
+module.exports = { attachSocketHandlers, gameStates, resetGameForNewSession, roundsChanged, persistAll, isLive };

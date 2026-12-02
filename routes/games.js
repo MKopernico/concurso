@@ -88,7 +88,7 @@ function loadGameTree(gameId) {
 // ───────────────── GAMES ─────────────────
 
 router.get('/games', (req, res) => {
-    const rows = db.prepare('SELECT id, name, date, status, note, theme, access_code, created_at FROM games ORDER BY created_at DESC').all();
+    const rows = db.prepare('SELECT id, name, date, status, note, theme, access_code, created_at, created_by FROM games ORDER BY created_at DESC').all();
     rows.forEach(r => { r.theme = parseJsonField(r.theme, null); });
     res.json(rows);
 });

@@ -1,0 +1,200 @@
+// Guía que lee Claude al conectarse (herramienta «guia» y resumen en «initialize»).
+// Es la referencia de los formatos que acepta routes/claude.js: si cambia un tipo de prueba en la
+// app (backoffice, Excel, validación), hay que contarlo aquí también.
+
+const TYPES = {
+    multirespuesta: {
+        label: 'Multirespuesta',
+        what: 'Pregunta con opciones. Cada equipo elige en su iPad antes de que acabe el tiempo; cuanto antes acierta, más puntos. Con varias correctas, vale cualquiera de ellas.',
+        content: '{ statement: "enunciado", options: ["A", "B", "C", "D"], correct: [índices desde 0], explanation?: "se ve al revelar" }',
+        example: { statement: '¿Cuál es el planeta más grande del sistema solar?', options: ['Marte', 'Júpiter', 'Saturno', 'Neptuno'], correct: [1], explanation: 'Júpiter es más de 1.300 veces la Tierra.' },
+        tips: 'De 2 a 6 opciones (4 es lo ideal en el iPad). Opciones cortas (menos de ~40 caracteres). Varía la posición de la correcta entre preguntas.',
+    },
+    pulsador: {
+        label: 'Pulsador rápido',
+        what: 'Pregunta con buzzer, sin opciones: los equipos pulsan, el primero responde de viva voz y el coordinador marca acierto o fallo. Quien falla no puede volver a pulsar en esa pregunta. Sin cuenta atrás: el acierto da los puntos enteros.',
+        content: '{ statement: "enunciado", answer: "respuesta (la ve el coordinador)", hints?: ["pista 1", "pista 2"] }',
+        example: { statement: '¿Qué científica ganó dos premios Nobel en disciplinas distintas?', answer: 'Marie Curie', hints: ['Física y Química'] },
+        tips: 'Respuestas que se puedan decir en voz alta en pocas palabras. Las pistas las lee el coordinador si nadie lo sabe.',
+    },
+    precio: {
+        label: 'Precio justo',
+        what: 'Cada equipo escribe un número; gana quien más se acerca sin pasarse (empate: todos los de la mejor cifra; el extra, el más rápido).',
+        content: '{ statement: "enunciado", correct_value: número, image?: "/uploads/images/…" }',
+        example: { statement: '¿Cuántos metros mide la Torre Eiffel (con antenas)?', correct_value: 330 },
+        tips: 'Sirve para cualquier cifra (años, alturas, distancias, precios), no solo precios. Sin imagen se usa una genérica.',
+    },
+    boom: {
+        label: 'Boom (ordenar)',
+        what: 'Ordenar elementos: en el iPad se arrastran a huecos numerados. Se revela paso a paso.',
+        content: '{ statement: "enunciado", items: ["en el orden CORRECTO", …], correct_order?: [0,1,2,…] }',
+        example: { statement: 'Ordena de más antiguo a más moderno', items: ['Pirámides de Guiza', 'Coliseo de Roma', 'Alhambra', 'Torre Eiffel'] },
+        tips: 'Escribe los elementos ya en el orden bueno: la app los baraja para los equipos (correct_order se rellena solo). De 3 a 6 elementos; textos cortos.',
+    },
+    ruleta: {
+        label: 'Ruleta de la suerte',
+        what: 'Una frase oculta que el coordinador destapa letra a letra; los equipos pulsan para resolver. Sin cuenta atrás.',
+        content: '{ phrase: "FRASE EN MAYÚSCULAS", hint?: "pista o categoría que ve la sala" }',
+        example: { hint: 'Refrán', phrase: 'A QUIEN MADRUGA DIOS LE AYUDA' },
+        tips: 'Frases de 2 a 6 palabras, conocidas por la edad del público. La pista orienta (Refrán, Película, Lugar…).',
+    },
+    imagen: {
+        label: 'Adivina la imagen',
+        what: 'Una imagen tapada por una cuadrícula que el coordinador destapa casilla a casilla mientras los equipos pulsan. Sin cuenta atrás.',
+        content: '{ image: "/uploads/images/…", answer?: "respuesta", grid?: número de casillas (por defecto 24) }',
+        example: { image: '/uploads/images/torre-de-pisa.jpg', answer: 'Torre de Pisa' },
+        tips: 'La cuadrícula se calcula sola con las medidas de la foto. Fotos donde un detalle no lo regale todo.',
+    },
+    aclara: {
+        label: 'Imagen que se aclara',
+        what: 'Una imagen pixelada o desenfocada que se va aclarando; los equipos pulsan y cuanto menos nítida estaba, más puntos (mínimo 20 %).',
+        content: '{ image: "/uploads/images/…", answer: "respuesta", statement?: "enunciado", effect?: "pixel"|"blur", mode?: "auto"|"manual", duration?: segundos (5-600, por defecto 30) }',
+        example: { statement: '¿Qué animal es?', image: '/uploads/images/koala.jpg', answer: 'Koala', effect: 'pixel', mode: 'auto', duration: 30 },
+        tips: '"auto" se aclara sola en «duration» segundos; "manual" la aclara el coordinador con una barra.',
+    },
+    imagen_fija: {
+        label: 'Imagen fija',
+        what: 'Una imagen o un vídeo en la pantalla que el coordinador gestiona de viva voz, con pulsador o sin él.',
+        content: '{ image: "/uploads/images/…" | video: "/uploads/videos/…", statement?: "texto", answer?: "respuesta", buzzer_enabled?: true, autoplay?: true, loop?: false }',
+        example: { statement: '¿En qué película sale esta escena?', image: '/uploads/images/escena.jpg', answer: 'El Rey León', buzzer_enabled: true },
+        tips: 'Imagen o vídeo, no los dos. También sirve para separadores (portadas de ronda, «descanso»), con buzzer_enabled: false.',
+    },
+    cancion: {
+        label: 'Adivina la canción',
+        what: 'Una canción que empieza distorsionada y se va aclarando (Chaos Studio) mientras los equipos pulsan.',
+        content: '{ answer: "título - artista", audio?: "/uploads/audio/…", statement?: "texto", image?: "/uploads/images/…", initial_chaos?: 0-100 (100), preset?: "default" }',
+        example: { statement: '¿Qué canción es?', answer: 'Despacito - Luis Fonsi', audio: '/uploads/audio/despacito.mp3' },
+        tips: 'El audio se sube limpio (sin efectos): la distorsión la pone la app. Sin audio, el coordinador la pone desde el Chaos Studio.',
+    },
+    identidad: {
+        label: 'Identidad (emparejar)',
+        what: 'Emparejar elementos: arriba los fijos con un hueco; debajo las respuestas desordenadas que se arrastran. Cada pareja acertada puntúa.',
+        content: '{ statement: "enunciado", pairs: [{ left: { text?, image? }, right: { text?, image? } }, …], explanation?: "texto" }',
+        example: { statement: 'Une cada país con su capital', pairs: [{ left: { text: 'Francia' }, right: { text: 'París' } }, { left: { text: 'Italia' }, right: { text: 'Roma' } }, { left: { text: 'Portugal' }, right: { text: 'Lisboa' } }, { left: { text: 'Grecia' }, right: { text: 'Atenas' } }] },
+        tips: 'Cada lado con texto, imagen o ambos. De 3 a 6 parejas. Las respuestas se barajan solas.',
+    },
+    abierta: {
+        label: 'Respuesta abierta',
+        what: 'Un enunciado general (opcional) y varias subpreguntas a la vez; cada equipo escribe sus respuestas. Corrección automática (da igual mayúsculas, tildes y signos) y el coordinador valida lo dudoso. Estilo «Lo sabe no lo sabe» sin cuenta atrás, o con tiempo.',
+        content: '{ statement?: "enunciado general", subs: [{ text: "subpregunta", answer: "respuesta", alts?: "otra válida / otra más" }], time?: segundos (vacío = sin cuenta atrás) }',
+        example: { statement: 'Escribe la respuesta de cada una', subs: [{ text: 'Autor del Quijote', answer: 'Miguel de Cervantes', alts: 'Cervantes' }, { text: 'Capital de Australia', answer: 'Canberra' }], time: 90 },
+        tips: 'Lo normal es una pregunta por ronda con 4-10 subpreguntas. En «alts», todas las variantes aceptables separadas por «/».',
+    },
+    pictionary: {
+        label: 'Pictionary',
+        what: 'Una palabra por pregunta que alguien dibuja mientras los demás adivinan con el pulsador. La ronda decide quién dibuja (config de ronda picMode).',
+        content: '{ word: "palabra", category?: "categoría visible" }',
+        example: { word: 'Faro', category: 'Lugares' },
+        tips: 'Palabras dibujables (objetos, animales, acciones) acordes a la edad. Config de ronda: picMode "equipos" (cada palabra la dibuja un equipo en su iPad) o "ipad" (una pizarra fija); picTurns "auto"|"manual"; picDrawerPoints (puntos al que dibuja si aciertan). Tiempo por palabra: 60 s.',
+    },
+    letras: {
+        label: 'Letras (la palabra más larga)',
+        what: 'Unas letras (4-12) y gana la palabra válida más larga del diccionario usando cada letra una vez.',
+        content: '{ letters: ["A","E",…] } o, para que las invente la app, { count: número de letras (4-12) }',
+        example: { count: 9 },
+        tips: 'Mejor { count } para que la app elija letras con buena palabra posible. 9 como en la tele; 6-7 para primaria.',
+    },
+    cifras: {
+        label: 'Cifras (llegar al número)',
+        what: 'Un número objetivo y 2-7 números para acercarse con + − × ÷. La app calcula y guarda la solución.',
+        content: '{ target: número, numbers: [2-7 números], useAll?: false } o, para que los invente la app, { level: "facil"|"medio"|"dificil" }',
+        example: { level: 'medio' },
+        tips: 'Mejor { level }: siempre tiene solución exacta. Fácil = 4 números y objetivo de 2 cifras (primaria); difícil = como en la tele.',
+    },
+    karaoke: {
+        label: 'Karaoke',
+        what: 'La letra de una canción en la pantalla; cada equipo tiene un color y solo cantan los colores que salen en pantalla. Los puntos los da el coordinador a mano.',
+        content: '{ lyrics: "bloque 1 línea 1\\nlínea 2\\n---\\nbloque 2…", numColors: 1|2|4, colors: ["rojo","amarillo","azul","verde"] (tantos como numColors), basePoints: entero }',
+        example: { lyrics: 'Primera estrofa\nsegunda línea\n---\nEstribillo\nque todos cantan', numColors: 2, colors: ['rojo', 'azul'], basePoints: 100 },
+        tips: 'Bloques separados por una línea con solo «---». Es una prueba de animación más que de conocimiento.',
+    },
+};
+
+const TYPE_LIST = Object.keys(TYPES);
+
+const GENERAL = `# GameShow: cómo está hecho un juego
+
+Concurso en directo para eventos escolares y de grupos: un coordinador dirige desde una tablet, cada equipo juega en un iPad y un proyector muestra la sala.
+- **Juego** → contiene **rondas** (en orden: la escaleta) → cada ronda es de UN tipo de prueba y contiene **preguntas**.
+- El juego tiene un tema visual (logo, colores, fondos, sintonías).
+- Puntos por defecto: 500 por pregunta (ver sección «puntos»).
+
+## Flujo recomendado para encargar un juego
+1. Pregunta (si no lo sabes): edad o curso, número de equipos, duración aproximada, temática y si hay proyector.
+2. Mira los medios disponibles con «listar_medios» si vas a usar fotos o audios.
+3. Crea todo de golpe con «crear_juego» (rondas y preguntas dentro). Si algo no vale, no se crea nada y te digo qué corregir.
+4. Revisa con «comprobar_juego» y cuenta al usuario qué has hecho y qué falta (fotos, audios…).
+5. Los juegos se crean como **borrador**: el usuario los revisa y los publica en el backoffice.
+
+## Reglas
+- Escribe en castellano correcto, con tildes. Textos cortos: se leen en un proyector y en iPads.
+- Un juego con el coordinador o la pantalla abiertos está **en directo**: no se puede tocar (trabaja en una copia con «duplicar_juego»).
+- No se pueden borrar juegos; sí rondas y preguntas.
+- Los medios se citan por su dirección en la biblioteca (/uploads/images/…, /uploads/audio/…, /uploads/videos/…).
+- Duración orientativa: una pregunta de multirespuesta o Precio ≈ 1 min en directo; pulsador ≈ 40 s; Boom, Identidad, Cifras, Letras ≈ 2 min; Respuesta abierta ≈ 4-6 min; Pictionary ≈ 1,5 min por palabra.
+- Un juego de 1 hora suele tener 5-7 rondas de 4-8 preguntas, alternando tipos tranquilos (multirespuesta) con tipos de pulsador o movimiento.`;
+
+const POINTS = `# Puntos
+
+- Config de ronda: { points: 500, fastestExtra: true, penalty: 0, time: segundos }. Una pregunta puede llevar los suyos en su config ({ points, fastestExtra, time, penalty }).
+- Pruebas con tiempo (multirespuesta, Precio, Boom, Identidad, Cifras, Letras, abierta con tiempo): acertar da la mitad fija y la otra mitad según la rapidez; +10 % (fastestExtra) al más rápido de los que lo aciertan todo.
+- Pulsador, Ruleta, Adivina la imagen, Imagen fija, Canción: los puntos enteros al acertar (sin tiempo). Imagen que se aclara: según lo nítida que estaba.
+- Identidad: parte proporcional a las parejas acertadas. Respuesta abierta: proporcional a las subpreguntas acertadas + extra al que más acierta.
+- penalty: puntos que se restan al fallar (sobre todo en pulsador). Por defecto 0.
+- Premio (bono) en una pregunta, en su config: premio: { tipo: "freeze" } (congelar a un rival), { tipo: "lock_all" } (congelar a todos), { tipo: "puntos", cantidad: 50 }, { tipo: "anuncio", texto?: "…", imagenUrl?: "/uploads/images/…" }. Úsalo con moderación (1-2 por juego).
+- Tiempos por defecto de la ronda: 30 s; Pictionary, Cifras y Letras 60 s (0 = sin límite); pulsador, imagen y abierta no usan el tiempo de la ronda.`;
+
+const THEME = `# Tema del juego (theme)
+
+Todo opcional:
+- logo: "/uploads/images/logo.png"
+- primaryColor / secondaryColor: "#rrggbb" (el secundario se aclara solo si es oscuro)
+- backgroundType: "none" | "color" | "gradient" | "image", con backgroundColor ("#rrggbb"), backgroundGradient (nightSky, deepOcean, sunset, aurora, neon, forest, fire o un CSS) o backgroundImage ("/uploads/images/…")
+- backgroundApplyToAll: true → el fondo del juego en todas las pruebas
+- homeBackground: imagen de fondo de la portada
+- types: { <tipo>: { logo?, background?, jingle? } } → logo, fondo y sintonía por tipo de prueba
+- music: ["/uploads/audio/…", …] música de fondo; sound: { max: segundos de sintonía (20), fadeIn: true, fadeOut: true }
+- noScreen: true → juego sin proyector (los iPads muestran la sala); audio: "ipads" → el sonido sale de los iPads
+- musicSource: "spotify" y spotifyPlaylist: enlace o "spotify:playlist:ID"
+- freezeMode: "pregunta" → las congelaciones se quitan solas en la pregunta siguiente
+Config de ronda (además de los puntos): logo, background ("/uploads/images/…"), jingle ("/uploads/audio/…" o "none").`;
+
+const MEDIA = `# Medios
+
+- La biblioteca tiene imágenes (/uploads/images/), audios (/uploads/audio/) y vídeos (/uploads/videos/). «listar_medios» los busca por nombre.
+- Si citas un archivo que no existe, la pregunta se guarda igual pero te aviso: díselo al usuario.
+- Imágenes: horizontales para la pantalla; se ven bien hasta 1920 px. Audios: mp3. Vídeos: mp4.
+- (Próximamente: subir, ver y editar medios desde aquí.)`;
+
+function typeSection(t) {
+    const d = TYPES[t];
+    if (!d) return null;
+    return `## ${d.label} (tipo "${t}")\n${d.what}\n- content: ${d.content}\n- Ejemplo: ${JSON.stringify(d.example)}\n- Consejos: ${d.tips}`;
+}
+
+function typesSection() {
+    return '# Tipos de prueba\n\n' + TYPE_LIST.map(typeSection).join('\n\n');
+}
+
+const SECTIONS = ['general', 'tipos', 'puntos', 'tema', 'medios'];
+
+function guide(section) {
+    const s = String(section || 'todo').toLowerCase().trim();
+    if (TYPES[s]) return typeSection(s);
+    switch (s) {
+        case 'general': return GENERAL;
+        case 'tipos': return typesSection();
+        case 'puntos': return POINTS;
+        case 'tema': return THEME;
+        case 'medios': return MEDIA;
+        default: return [GENERAL, typesSection(), POINTS, THEME, MEDIA].join('\n\n');
+    }
+}
+
+// Lo que recibe Claude al conectarse (corto: el detalle está en «guia»)
+const INSTRUCTIONS = `GameShow es la plataforma de concursos en directo de Kopérnico (eventos escolares y de grupos): coordinador en una tablet, un iPad por equipo y un proyector.
+Con estas herramientas puedes crear y editar juegos (rondas y preguntas de ${TYPE_LIST.length} tipos: ${TYPE_LIST.join(', ')}).
+Antes de crear o editar, lee la guía con la herramienta «guia» (una vez por conversación basta): tiene el formato exacto de cada tipo, los puntos, el tema y consejos.
+Los juegos se crean en borrador; el usuario los publica. No se pueden borrar juegos ni tocar uno que esté en directo. Escribe en castellano con tildes y textos cortos.`;
+
+module.exports = { TYPES, TYPE_LIST, SECTIONS, guide, INSTRUCTIONS };

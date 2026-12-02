@@ -180,7 +180,29 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
 .music-num { font-size: 11px; color: var(--text2); width: 18px; text-align: right; flex-shrink: 0; }
 .music-name { flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .music-empty { font-size: 12px; color: var(--text2); padding: 6px 0; }
-#modal-spotify-overlay button:disabled { opacity: .45; cursor: not-allowed; }
+#cfg-spotify button:disabled { opacity: .45; cursor: not-allowed; }
+/* ⚙ Configuración */
+.cfg-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin: -6px 0 16px; }
+.cfg-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text2); padding: 8px 12px; font-size: 14px; cursor: pointer; margin-bottom: -1px; }
+.cfg-tab:hover { color: var(--text); }
+.cfg-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.cfg-pane { display: none; }
+.cfg-pane.active { display: block; }
+.cfg-pane > p { font-size: 13px; color: var(--text2); line-height: 1.5; margin: 0 0 12px; }
+.cfg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.cl-steps { font-size: 13px; line-height: 1.55; margin: 12px 0; }
+.cl-steps summary { cursor: pointer; color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+.cl-steps ol, .cl-steps ul { margin: 6px 0 6px 20px; }
+.cl-steps li { margin-bottom: 4px; }
+.cl-steps code, .cl-secret code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.cl-secret code.cl-url { display: block; margin: 6px 0; padding: 6px 8px; word-break: break-all; user-select: all; }
+.cl-log { max-height: 260px; overflow-y: auto; font-size: 12px; }
+.cl-log-row { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid var(--border); align-items: baseline; }
+.cl-log-row .cl-when { color: var(--text2); white-space: nowrap; flex: 0 0 auto; }
+.cl-log-row .cl-what { flex: 1; min-width: 0; }
+.cl-log-row.bad .cl-what { color: #fca5a5; }
+.cl-off { padding: 12px; border-radius: 8px; background: var(--surface2); font-size: 13px; }
+.badge-claude { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: rgba(217,119,87,.18); color: #f0a487; font-weight: 600; white-space: nowrap; }
 .sp-intro { font-size: 13px; color: var(--text2); line-height: 1.5; margin: -8px 0 12px; }
 .sp-status { font-size: 14px; padding: 10px 12px; border-radius: 8px; background: var(--surface2); margin-bottom: 10px; line-height: 1.45; }
 .sp-status.ok { border: 1px solid rgba(34,197,94,.5); }
@@ -238,8 +260,7 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
     <div style="margin-left:auto; display:flex; gap:6px;">
         <button class="btn-ghost btn-sm" onclick="showMediaLibrary()">&#128193; Medios</button>
         <a href="/manual/" target="_blank" class="btn-ghost btn-sm" style="text-decoration:none;">&#128214; Manual</a>
-        <button class="btn-ghost btn-sm" id="btnSpotify" style="display:none" onclick="openSpotifyModal()" title="Conectar Spotify para la música de fondo (opcional)">&#127925; Spotify</button>
-        <button class="btn-ghost btn-sm" onclick="openPasswordModal()" title="Cambiar la contraseña general">&#128273; Contraseña</button>
+        <button class="btn-ghost btn-sm" id="btnConfig" onclick="openConfig()" title="Conexión con Claude, Stream Deck, Spotify y contraseña">&#9881;&#65039; Configuración</button>
         <button class="btn-ghost btn-sm" onclick="GSStaff.logout()">Salir</button>
     </div>
 </header>
@@ -325,27 +346,58 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
     </div>
 </main>
 
-<!-- ============ MODAL: Cambiar contraseña general ============ -->
-<div id="modal-password-overlay" class="modal-overlay">
-    <div class="modal" style="max-width:420px;">
-        <h2>Cambiar contraseña general</h2>
-        <form id="form-password" onsubmit="return savePassword(event)">
-            <div class="field"><label>Contraseña actual</label><input type="password" name="current" required autocomplete="current-password"></div>
-            <div class="field"><label>Nueva contraseña (mín. 8 caracteres)</label><input type="password" name="password" required minlength="8" autocomplete="new-password"></div>
-            <div class="field"><label>Repite la nueva contraseña</label><input type="password" name="password2" required minlength="8" autocomplete="new-password"></div>
-            <p style="color:var(--text2);font-size:12px;">Al cambiarla se cerrará la sesión en el resto de dispositivos (incluidos coordinadores abiertos).</p>
-            <div class="modal-footer">
-                <button type="button" class="btn-ghost" onclick="closeModal('modal-password-overlay')">Cancelar</button>
-                <button type="submit" class="btn-primary">Guardar</button>
-            </div>
-        </form>
-    </div>
-</div>
+<!-- ============ MODAL: ⚙ Configuración (Claude, Stream Deck, Spotify, contraseña) ============ -->
+<div id="modal-config-overlay" class="modal-overlay">
+    <div class="modal" style="max-width:640px;">
+        <h2>&#9881;&#65039; Configuración</h2>
+        <div class="cfg-tabs">
+            <button type="button" class="cfg-tab" data-cfg-tab="claude">&#129302; Claude</button>
+            <button type="button" class="cfg-tab" data-cfg-tab="deck">&#127899; Stream Deck</button>
+            <button type="button" class="cfg-tab sp-only" data-cfg-tab="spotify" style="display:none">&#127925; Spotify</button>
+            <button type="button" class="cfg-tab" data-cfg-tab="password">&#128273; Contraseña</button>
+        </div>
 
-<!-- ============ MODAL: Spotify (opcional) ============ -->
-<div id="modal-spotify-overlay" class="modal-overlay">
-    <div class="modal" style="max-width:560px;">
-        <h2>&#127925; Spotify (opcional)</h2>
+        <section class="cfg-pane" data-cfg-pane="claude" id="cfg-claude">
+            <p>Conecta Claude (claude.ai, la app de escritorio o Claude Code) y pídele juegos con tus palabras: «hazme un juego de 6 rondas sobre la Prehistoria para 5.º de primaria». Claude conoce todos los tipos de prueba, crea el juego aquí en <b>borrador</b> (marcado con &#129302;) y tú lo revisas y lo publicas.</p>
+            <div id="cl-off" class="cl-off" style="display:none">En el kit offline no hay conexión con Claude: hace falta internet. Usa la versión online.</div>
+            <div id="cl-on">
+                <div id="cl-keys"></div>
+                <div class="deck-new"><input type="text" id="cl-new-name" maxlength="60" placeholder="Nombre (p. ej. Claude de Marta)"><button type="button" class="btn-primary btn-sm" onclick="createClaudeKey()">Crear clave</button></div>
+                <div id="cl-secret"></div>
+                <details class="cl-steps" id="cl-steps">
+                    <summary>Cómo conectar Claude (2 minutos)</summary>
+                    <ol>
+                        <li>Pulsa «Crear clave» y copia la <b>dirección</b> que sale (lleva la clave dentro; solo se enseña una vez).</li>
+                        <li><b>claude.ai o Claude de escritorio:</b> Configuración › Conectores › «Añadir conector personalizado». Nombre: <code>GameShow</code>; URL: pega la dirección; «Añadir». En la conversación, comprueba en el botón de herramientas que «GameShow» está activado. (En cuentas de empresa puede que lo tenga que añadir quien administra la cuenta.)</li>
+                        <li><b>Claude Code:</b> en una terminal, <code>claude mcp add --transport http gameshow &lt;dirección&gt;</code></li>
+                        <li>Pruébalo: «Mira qué juegos hay en GameShow». Para empezar uno: «Lee la guía de GameShow y hazme un juego de…».</li>
+                    </ol>
+                    <b>Ideas para pedir</b>
+                    <ul>
+                        <li>«Juego de 1 hora para 40 alumnos de 2.º de ESO sobre el Renacimiento: alterna multirespuesta, pulsador y Boom, y termina con una Respuesta abierta.»</li>
+                        <li>«Duplica el juego de la Batidora y cambia la ronda de cine por una de series.»</li>
+                        <li>«Añade a la ronda 3 cinco preguntas de pulsador más fáciles para los peques.»</li>
+                        <li>«Repasa el juego de Agroland: textos demasiado largos, fotos que falten y preguntas incompletas.»</li>
+                    </ul>
+                    <b>Seguridad.</b> Quien tenga la dirección puede crear y editar juegos (nunca borrar juegos, publicarlos ni tocar uno que esté en directo). Si se comparte por error, anula la clave aquí: deja de funcionar al momento.
+                </details>
+                <details class="cl-steps">
+                    <summary>Registro de lo que ha hecho Claude</summary>
+                    <div id="cl-log" class="cl-log"></div>
+                </details>
+            </div>
+        </section>
+
+        <section class="cfg-pane" data-cfg-pane="deck">
+            <p>Cada ordenador con Stream Deck necesita una clave (se pega una vez en el complemento, en la sección «Conexión» de cualquier tecla). Quien tenga la clave maneja los juegos como un coordinador: si se pierde un ordenador, anúlala aquí. En cada evento, se elige qué Stream Deck maneja el juego desde el coordinador (botón «🎛 Stream Deck»). El complemento se descarga en «⬇ Descargas».</p>
+        <div>
+            <div id="deck-keys"></div>
+            <div class="deck-new"><input type="text" id="deck-new-name" maxlength="60" placeholder="Nombre (p. ej. PC de sala)"><button type="button" class="btn-primary btn-sm" onclick="createDeckKey()">Crear clave</button></div>
+            <div id="deck-secret"></div>
+        </div>
+        </section>
+
+        <section class="cfg-pane" data-cfg-pane="spotify" id="cfg-spotify">
         <p class="sp-intro">Con Spotify conectado, el panel 🎵 del coordinador maneja el Spotify que suena en el ordenador de sala: reproducir, pausa, siguiente, volumen y elegir lista. Con una sintonía se funde hasta callar y vuelve con fundido al acabar. Hace falta una cuenta <b>Premium</b> e internet; si no hay, todo sigue igual con la música propia.</p>
         <div id="sp-status" class="sp-status"></div>
         <div id="sp-warn" class="sp-warn" style="display:none"></div>
@@ -363,10 +415,24 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
         <div class="field"><label>Client ID</label>
             <div style="display:flex; gap:6px;"><input id="sp-client" maxlength="40" placeholder="32 letras y números" autocomplete="off" spellcheck="false" style="flex:1"><button type="button" class="btn-ghost" onclick="saveSpotifyClient()">Guardar</button></div>
         </div>
-        <div class="modal-footer">
+        <div class="cfg-actions">
             <button type="button" class="btn-ghost" id="sp-disconnect" onclick="disconnectSpotify()" style="margin-right:auto">Desconectar</button>
-            <button type="button" class="btn-ghost" onclick="closeModal('modal-spotify-overlay')">Cerrar</button>
             <button type="button" class="btn-primary" id="sp-connect" onclick="connectSpotify()">Conectar con Spotify</button>
+        </div>
+        </section>
+
+        <section class="cfg-pane" data-cfg-pane="password">
+            <form id="form-password" onsubmit="return savePassword(event)">
+            <div class="field"><label>Contraseña actual</label><input type="password" name="current" required autocomplete="current-password"></div>
+            <div class="field"><label>Nueva contraseña (mín. 8 caracteres)</label><input type="password" name="password" required minlength="8" autocomplete="new-password"></div>
+            <div class="field"><label>Repite la nueva contraseña</label><input type="password" name="password2" required minlength="8" autocomplete="new-password"></div>
+            <p style="color:var(--text2);font-size:12px;">Al cambiarla se cerrará la sesión en el resto de dispositivos (incluidos coordinadores abiertos).</p>
+            <div class="cfg-actions"><button type="submit" class="btn-primary">Cambiar contraseña</button></div>
+        </form>
+        </section>
+
+        <div class="modal-footer">
+            <button type="button" class="btn-ghost" onclick="closeModal('modal-config-overlay')">Cerrar</button>
         </div>
     </div>
 </div>
@@ -390,15 +456,8 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
             </a>
             <a class="dl-item" href="/descargas/GameShow.streamDeckPlugin" download>
                 <span class="dl-icon">&#127899;</span>
-                <span class="dl-text"><strong>Complemento para Stream Deck</strong><small>Para manejar el juego y el sonido desde un Stream Deck (también el + con ruedas). Descárgalo en el ordenador del Stream Deck y ábrelo con doble clic: se instala en el programa Stream Deck. Después pega ahí una clave de las de abajo.</small></span>
+                <span class="dl-text"><strong>Complemento para Stream Deck</strong><small>Para manejar el juego y el sonido desde un Stream Deck (también el + con ruedas). Descárgalo en el ordenador del Stream Deck y ábrelo con doble clic: se instala en el programa Stream Deck. Después pega ahí una clave de «⚙ Configuración › Stream Deck».</small></span>
             </a>
-        </div>
-        <div class="deck-box">
-            <h3>&#127899; Claves de Stream Deck</h3>
-            <p>Cada ordenador con Stream Deck necesita una clave (se pega una vez en el complemento, en la sección «Conexión» de cualquier tecla). Quien tenga la clave maneja los juegos como un coordinador: si se pierde un ordenador, anúlala aquí. En cada evento, se elige qué Stream Deck maneja el juego desde el coordinador (botón «🎛 Stream Deck»).</p>
-            <div id="deck-keys"></div>
-            <div class="deck-new"><input type="text" id="deck-new-name" maxlength="60" placeholder="Nombre (p. ej. PC de sala)"><button type="button" class="btn-primary btn-sm" onclick="createDeckKey()">Crear clave</button></div>
-            <div id="deck-secret"></div>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn-ghost" onclick="closeDownloadsModal()">Cerrar</button>
@@ -887,10 +946,65 @@ function closeModal(id) { document.getElementById(id).classList.remove('active')
 
 function numOr(v, dflt) { return v === '' || v === null || v === undefined || !isFinite(Number(v)) ? dflt : Number(v); }
 
-function openPasswordModal() {
-    document.getElementById('form-password').reset();
-    openModal('modal-password-overlay');
+// ─────────────────── ⚙ CONFIGURACIÓN ───────────────────
+// Pestañas: Claude, Stream Deck, Spotify (si está disponible) y contraseña.
+function openConfig(tab) {
+    openModal('modal-config-overlay');
+    return showConfigTab(tab || 'claude');
 }
+function showConfigTab(tab) {
+    document.querySelectorAll('.cfg-tab').forEach(b => b.classList.toggle('active', b.dataset.cfgTab === tab));
+    document.querySelectorAll('.cfg-pane').forEach(p => p.classList.toggle('active', p.dataset.cfgPane === tab));
+    if (tab === 'claude') { document.getElementById('cl-secret').innerHTML = ''; return refreshClaude(); }
+    if (tab === 'deck') { document.getElementById('deck-secret').innerHTML = ''; return refreshDeckKeys(); }
+    if (tab === 'spotify') return loadSpotifyStatus().then(renderSpotifyModal);
+    if (tab === 'password') document.getElementById('form-password').reset();
+    return Promise.resolve();
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-cfg-tab]'); if (b) showConfigTab(b.dataset.cfgTab); });
+function openPasswordModal() { return openConfig('password'); }
+
+// ── Claude: claves del conector (la clave solo se ve al crearla) y registro ──
+const CL_TOOLS = { crear_juego: 'Crear juego', editar_juego: 'Editar juego', duplicar_juego: 'Duplicar juego', crear_ronda: 'Crear ronda', editar_ronda: 'Editar ronda', borrar_ronda: 'Borrar ronda', ordenar_rondas: 'Ordenar rondas', crear_preguntas: 'Crear preguntas', editar_pregunta: 'Editar pregunta', borrar_pregunta: 'Borrar pregunta', ordenar_preguntas: 'Ordenar preguntas' };
+async function refreshClaude() {
+    let d;
+    try { d = await api('/claude/status'); } catch (e) { document.getElementById('cl-keys').innerHTML = '<p style="margin:0">' + esc(e.message) + '</p>'; return; }
+    document.getElementById('cl-off').style.display = d.enabled ? 'none' : '';
+    document.getElementById('cl-on').style.display = d.enabled ? '' : 'none';
+    if (!d.enabled) return;
+    const when = (ms) => ms ? new Date(ms).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'nunca';
+    document.getElementById('cl-keys').innerHTML = d.keys.length ? d.keys.map(k => '<div class="deck-key"><div class="dk-t"><b>' + esc(k.name) + '</b><small>Creada el ' + when(k.createdAt) + ' · '
+        + (k.lastUsed ? 'último uso: ' + when(k.lastUsed) + ' (' + k.calls + ' peticiones)' : 'sin usar todavía') + '</small></div>'
+        + '<button type="button" class="btn-ghost btn-sm" data-cl-del="' + esc(k.id) + '" data-name="' + esc(k.name) + '">Anular</button></div>').join('')
+        : '<p style="margin:0 0 4px; font-size:13px; color:var(--text2)">Todavía no hay ninguna clave.</p>';
+    if (!d.keys.length) document.getElementById('cl-steps').open = true;
+    document.getElementById('cl-log').innerHTML = d.log.length ? d.log.map(l => '<div class="cl-log-row' + (l.ok ? '' : ' bad') + '"><span class="cl-when">' + when(l.at) + '</span><span class="cl-what">'
+        + (l.ok ? '✓ ' : '✗ ') + '<b>' + esc(CL_TOOLS[l.tool] || l.tool) + '</b>' + (l.gameName ? ' · «' + esc(l.gameName) + '»' : '') + (l.summary ? ' — ' + esc(l.summary) : '')
+        + ' <span style="color:var(--text2)">(' + esc(l.key || '') + ')</span></span></div>').join('')
+        : '<p style="margin:0; color:var(--text2)">Todavía nada.</p>';
+}
+async function createClaudeKey() {
+    const inp = document.getElementById('cl-new-name');
+    try {
+        const k = await api('/claude/keys', { method: 'POST', body: { name: inp.value.trim() } });
+        inp.value = '';
+        const url = location.origin + '/mcp/' + k.key;
+        document.getElementById('cl-secret').innerHTML = '<div class="deck-secret cl-secret"><b>Dirección para «' + esc(k.name) + '»</b> (cópiala ahora: no se vuelve a enseñar)'
+            + '<code class="cl-url" id="cl-secret-url">' + esc(url) + '</code>'
+            + '<button type="button" class="btn-ghost btn-sm" onclick="copyMediaUrl(document.getElementById(\'cl-secret-url\').textContent)">Copiar dirección</button> '
+            + '<button type="button" class="btn-ghost btn-sm" onclick="copyMediaUrl(\'claude mcp add --transport http gameshow \' + document.getElementById(\'cl-secret-url\').textContent)">Copiar orden para Claude Code</button>'
+            + '<div style="margin-top:6px">Pégala en Claude: Configuración › Conectores › «Añadir conector personalizado» (pasos abajo).</div></div>';
+        await refreshClaude();
+        document.getElementById('cl-steps').open = true;
+    } catch (e) { toast(e.message); }
+}
+document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-cl-del]');
+    if (!b) return;
+    if (!confirm('¿Anular la clave «' + b.dataset.name + '»? El Claude que la use dejará de poder crear juegos hasta que le pongas otra.')) return;
+    try { await api('/claude/keys/' + encodeURIComponent(b.dataset.clDel), { method: 'DELETE' }); refreshClaude(); }
+    catch (err) { toast(err.message); }
+});
 
 async function savePassword(e) {
     e.preventDefault();
@@ -898,7 +1012,7 @@ async function savePassword(e) {
     if (fd.get('password') !== fd.get('password2')) { toast('Las contraseñas nuevas no coinciden'); return false; }
     try {
         await api('/auth/password', { method: 'PUT', body: { current: fd.get('current'), password: fd.get('password') } });
-        closeModal('modal-password-overlay');
+        closeModal('modal-config-overlay');
         toast('Contraseña cambiada');
     } catch (err) { toast(err.message); }
     return false;
@@ -915,7 +1029,6 @@ function spContextUri(s) {
 async function loadSpotifyStatus() {
     try { _sp = await api('/spotify/status'); } catch (e) { _sp = null; }
     const on = !!(_sp && _sp.enabled);
-    document.getElementById('btnSpotify').style.display = on ? '' : 'none';
     document.querySelectorAll('.sp-only').forEach(el => { el.style.display = on ? '' : 'none'; });
     return _sp;
 }
@@ -954,9 +1067,7 @@ function renderSpotifyModal() {
     document.getElementById('sp-disconnect').style.display = sp.connected ? '' : 'none';
 }
 async function openSpotifyModal() {
-    await loadSpotifyStatus();
-    renderSpotifyModal();
-    openModal('modal-spotify-overlay');
+    await openConfig('spotify');
 }
 async function saveSpotifyClient() {
     try {
@@ -1012,8 +1123,6 @@ let kitReady = false;
 function openDownloadsModal() {
     openModal('modal-downloads-overlay');
     refreshKitStatus();
-    document.getElementById('deck-secret').innerHTML = '';
-    refreshDeckKeys();
 }
 
 // ── Claves de Stream Deck (la clave en claro solo se ve al crearla) ──
@@ -1026,7 +1135,7 @@ async function refreshDeckKeys() {
         box.innerHTML = items.length ? items.map(k => '<div class="deck-key"><div class="dk-t"><b>' + esc(k.name) + '</b><small>'
             + (k.online ? '🟢 Conectado' : 'Última conexión: ' + when(k.lastSeen)) + (k.gameName ? ' · con «' + esc(k.gameName) + '»' : '')
             + '</small></div><button type="button" class="btn-ghost btn-sm" data-deck-del="' + esc(k.id) + '" data-name="' + esc(k.name) + '">Anular</button></div>').join('')
-            : '<p style="margin:0">Todavía no hay ninguna.</p>';
+            : '<p style="margin:0 0 4px; font-size:13px; color:var(--text2)">Todavía no hay ninguna clave.</p>';
     } catch (e) { box.innerHTML = '<p style="margin:0">' + esc(e.message) + '</p>'; }
 }
 async function createDeckKey() {
@@ -1156,6 +1265,7 @@ function renderGames() {
         <div class="card">
             <div class="card-header">
                 <span class="card-title" onclick="loadGame('${g.id}')">${esc(g.name)}</span>
+                ${g.created_by === 'claude' ? '<span class="badge-claude" title="Creado con Claude">🤖 Claude</span>' : ''}
                 ${statusBadge(g.status)}
                 <div class="card-actions">
                     ${g.status === 'published' ? `<button class="btn-success btn-sm" onclick="startSession('${g.id}')" title="Abrir el coordinador (crea la partida o continúa la que está en marcha)">▶ Jugar</button>` : ''}
@@ -1366,6 +1476,7 @@ function renderGameDetail() {
                 <h2 style="font-size:22px; margin-bottom:6px">${esc(g.name)}</h2>
                 <div class="card-meta">
                     ${statusBadge(g.status)}
+                    ${g.created_by === 'claude' ? '<span class="badge-claude" title="Creado con Claude">🤖 Creado con Claude</span>' : ''}
                     ${g.date ? `<span>📅 ${g.date}</span>` : ''}
                     ${g.access_code ? `<span>🔑 ${g.access_code}</span>` : ''}
                     <span>${g.rounds.length} rondas · ${g.rounds.reduce((s,r)=>s+(r.questions||[]).length,0)} preguntas</span>
