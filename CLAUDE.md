@@ -129,6 +129,7 @@ La contraseña local de desarrollo está en `.env` (no se sube).
 - `better-sqlite3` es nativo: el kit lleva `node.exe` y el binario precompilado de la misma versión de Node (`KIT_NODE` en `kit/assemble.js`; al cambiarla, actualizar también `abi`). No hay Visual Studio C++ en el equipo.
 - Código nuevo en el servidor que lea archivos con rutas relativas a `__dirname` funciona en el kit gracias al plugin, pero el archivo tiene que estar en `RUNTIME_DIRS`/`RUNTIME_FILES` de `kit/assemble.js`. Un `require` dinámico (con variable) no se empaqueta. `test-kit.js` y los tests con `GAMESHOW_TEST_APP` lo detectan.
 - `publicView` (con soluciones) solo va a coordinadores; no emitir estado completo a `roomOf(gameId)`.
+- **Dependencias** (revisadas en diciembre 2026, `npm audit`): `xlsx` viene del CDN oficial de SheetJS (`https://cdn.sheetjs.com/xlsx-0.20.3/…`; ya no publican en npm, la 0.18.5 de npm tenía avisos): Render lo baja al desplegar (el lock fija su huella). `overrides` fuerza `ws` ^8.23 en `engine.io-client` (lo usan las pruebas y el complemento Stream Deck; el complemento publicado se montó con el `ws` anterior: se actualiza solo en su próxima versión). Quedan 5 avisos moderados de `archiver` 7 (glob/minimatch en `archiver-utils/file.js`, que no se usa); archiver 8 es solo ESM con otra API: no merece el cambio mientras no haya arreglo en la 7.
 
 ## Documentación
 

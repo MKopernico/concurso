@@ -13,15 +13,20 @@
     "archiver": "^7.0.1",
     "better-sqlite3": "^12.10.0",
     "esbuild": "0.28.2",
-    "express": "^4.21.0",
-    "image-size": "^2.0.2",
+    "express": "^4.22.3",
+    "image-size": "^2.3.0",
     "jimp": "^2.2.2",
-    "multer": "^2.1.1",
+    "multer": "^2.5.0",
     "socket.io": "^4.7.5",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "socket.io-client": "^4.8.4"
+  },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "^8.23.1"
+    }
   }
 }
