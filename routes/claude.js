@@ -9,8 +9,8 @@
 //   DELETE /api/claude/keys/:id → la anula al momento
 //
 // Lo que puede hacer Claude: leer la guía, listar y ver juegos, crear juegos completos (en borrador),
-// editar juego/tema, duplicar, crear/editar/borrar/ordenar rondas y preguntas, listar medios y
-// comprobar un juego. Lo que no: borrar juegos, publicar, tocar un juego en directo (coordinador o
+// editar juego/tema, duplicar, crear/editar/borrar/ordenar rondas y preguntas, listar medios,
+// comprobar y revisar un juego. Lo que no: borrar juegos, publicar, tocar un juego en directo (coordinador o
 // pantalla abiertos), contraseñas, claves ni partidas. Todo cambio queda en el registro.
 // Las claves se guardan como HMAC (auth.subKey('claude')). En el kit offline no existe.
 
@@ -28,6 +28,7 @@ const Letras = require('../public/shared/letras.js');
 const LetrasDict = require('../letras-dict.js');
 const Guide = require('./claude-guide');
 const Media = require('./claude-media');
+const Review = require('./claude-review');
 
 const ENABLED = process.env.GAMESHOW_KIT !== '1';
 const SERVER_VERSION = '1.0.0';
@@ -869,6 +870,24 @@ const TOOLS = [
         description: 'Revisa un juego: preguntas incompletas (impiden publicarlo), medios que no están en la biblioteca y textos demasiado largos.',
         inputSchema: { type: 'object', properties: { game_id: S.id('id del juego') }, required: ['game_id'] },
         run: (a) => checkGame(getGame(a.game_id).id),
+    },
+    {
+        name: 'revisar_juego', title: 'Revisar el contenido de un juego', readOnly: true,
+        description: 'Revisión a fondo de un juego terminado (úsala siempre antes de dar un juego por acabado, y para revisar uno hecho por otros): lo de «comprobar_juego» más el contenido — preguntas repetidas o muy parecidas, enunciados numerados o mal puntuados, opciones largas o que delatan la correcta, correcta siempre en la misma posición, variantes que faltan en Respuesta abierta, fotos verticales o pequeñas, rondas descompensadas, logos y colores. Cada aviso trae su ronda y pregunta (ids) para corregirlo. «a_ojo» lista lo que tienes que comprobar tú mirando (fotos frente a respuestas, órdenes de Boom, cifras). No cambia nada: cuenta al usuario lo que encuentres y pregunta antes de corregir en un juego que no sea tuyo.',
+        inputSchema: { type: 'object', properties: { game_id: S.id('id del juego') }, required: ['game_id'] },
+        run: (a) => {
+            const id = getGame(a.game_id).id;
+            const estructura = checkGame(id);
+            const r = Review.reviewGame(gameTree(id), { imageDims });
+            const n = (lvl) => r.revisar.filter(x => x.nivel === lvl).length;
+            return {
+                game: estructura.game,
+                resumen: { importante: n('importante'), aviso: n('aviso'), estilo: n('estilo'), incompletas: estructura.incomplete.length, ready_to_publish: estructura.ready_to_publish },
+                estructura: { incomplete: estructura.incomplete, warnings: estructura.warnings },
+                revisar: r.revisar,
+                a_ojo: r.a_ojo,
+            };
+        },
     },
 ];
 // Medios: subir, ver, editar y gráficos (routes/claude-media.js)

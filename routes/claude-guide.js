@@ -8,7 +8,7 @@ const TYPES = {
         what: 'Pregunta con opciones. Cada equipo elige en su iPad antes de que acabe el tiempo; cuanto antes acierta, más puntos. Con varias correctas, vale cualquiera de ellas.',
         content: '{ statement: "enunciado", options: ["A", "B", "C", "D"], correct: [índices desde 0], explanation?: "se ve al revelar" }',
         example: { statement: '¿Cuál es el planeta más grande del sistema solar?', options: ['Marte', 'Júpiter', 'Saturno', 'Neptuno'], correct: [1], explanation: 'Júpiter es más de 1.300 veces la Tierra.' },
-        tips: 'De 2 a 6 opciones (4 es lo ideal en el iPad). Opciones cortas (menos de ~40 caracteres). Varía la posición de la correcta entre preguntas.',
+        tips: 'De 2 a 6 opciones (4 es lo ideal en el iPad). Opciones cortas (menos de ~40 caracteres) y parecidas de largo: si la correcta es mucho más larga, se adivina sin saber. Varía la posición de la correcta entre preguntas. No numeres los enunciados («1. ¿…?»): la app ya numera.',
     },
     pulsador: {
         label: 'Pulsador rápido',
@@ -43,7 +43,7 @@ const TYPES = {
         what: 'Una imagen tapada por una cuadrícula que el coordinador destapa casilla a casilla mientras los equipos pulsan. Sin cuenta atrás.',
         content: '{ image: "/uploads/images/…", answer?: "respuesta", grid?: número de casillas (por defecto 24) }',
         example: { image: '/uploads/images/torre-de-pisa.jpg', answer: 'Torre de Pisa' },
-        tips: 'La cuadrícula se calcula sola con las medidas de la foto. Fotos donde un detalle no lo regale todo.',
+        tips: 'La cuadrícula se calcula sola con las medidas de la foto, pero una foto vertical o cuadrada queda con bandas y un encuadre raro: si el motivo cabe, encuádrala a 16:9 con «editar_imagen» antes de usarla. Fotos donde un detalle no lo regale todo.',
     },
     aclara: {
         label: 'Imagen que se aclara',
@@ -78,7 +78,7 @@ const TYPES = {
         what: 'Un enunciado general (opcional) y varias subpreguntas a la vez; cada equipo escribe sus respuestas. Corrección automática (da igual mayúsculas, tildes y signos) y el coordinador valida lo dudoso. Estilo «Lo sabe no lo sabe» sin cuenta atrás, o con tiempo.',
         content: '{ statement?: "enunciado general", subs: [{ text: "subpregunta", answer: "respuesta", alts?: "otra válida / otra más" }], time?: segundos (vacío = sin cuenta atrás) }',
         example: { statement: 'Escribe la respuesta de cada una', subs: [{ text: 'Autor del Quijote', answer: 'Miguel de Cervantes', alts: 'Cervantes' }, { text: 'Capital de Australia', answer: 'Canberra' }], time: 90 },
-        tips: 'Lo normal es una pregunta por ronda con 4-10 subpreguntas. En «alts», todas las variantes aceptables separadas por «/».',
+        tips: 'Lo normal es una pregunta por ronda con 4-10 subpreguntas. En «alts», todas las variantes aceptables separadas por «/». La corrección ignora mayúsculas, tildes y signos, pero «6.440» y «6440» son distintas: en cifras pon con y sin punto de miles, con y sin unidad («6440 / 6.440 / 6440 m2»); en nombres, también la forma corta («Cervantes»).',
     },
     pictionary: {
         label: 'Pictionary',
@@ -123,7 +123,7 @@ Concurso en directo para eventos escolares y de grupos: un coordinador dirige de
 1. Pregunta (si no lo sabes): edad o curso, número de equipos, duración aproximada, temática y si hay proyector.
 2. Mira los medios disponibles con «listar_medios» si vas a usar fotos o audios.
 3. Crea todo de golpe con «crear_juego» (rondas y preguntas dentro). Si algo no vale, no se crea nada y te digo qué corregir.
-4. Revisa con «comprobar_juego» y cuenta al usuario qué has hecho y qué falta (fotos, audios…).
+4. Revisa con «revisar_juego» (incluye «comprobar_juego»): corrige lo tuyo, mira tú lo que te pide en «a_ojo» (fotos frente a respuestas, órdenes de Boom, cifras) y cuenta al usuario qué has hecho, qué has cambiado de sus textos y qué falta o es dudoso.
 5. Los juegos se crean como **borrador**: el usuario los revisa y los publica en el backoffice.
 
 ## Reglas
@@ -132,7 +132,9 @@ Concurso en directo para eventos escolares y de grupos: un coordinador dirige de
 - No se pueden borrar juegos; sí rondas y preguntas.
 - Los medios se citan por su dirección en la biblioteca (/uploads/images/…, /uploads/audio/…, /uploads/videos/…).
 - Duración orientativa: una pregunta de multirespuesta o Precio ≈ 1 min en directo; pulsador ≈ 40 s; Boom, Identidad, Cifras, Letras ≈ 2 min; Respuesta abierta ≈ 4-6 min; Pictionary ≈ 1,5 min por palabra.
-- Un juego de 1 hora suele tener 5-7 rondas de 4-8 preguntas, alternando tipos tranquilos (multirespuesta) con tipos de pulsador o movimiento.`;
+- Un juego de 1 hora suele tener 5-7 rondas de 4-8 preguntas, alternando tipos tranquilos (multirespuesta) con tipos de pulsador o movimiento.
+- Contenido: no repitas preguntas ni respuestas correctas (la sala se da cuenta), comprueba los datos que no vengan del usuario y avísale de los dudosos o contradictorios en vez de inventar. Si te pide dificultad creciente, ordena de fácil a difícil dentro de cada ronda (y de ronda en ronda).
+- Pruebas que se juegan fuera de la app (en sala) pero que deben salir en la escaleta con su logo: una ronda con UNA pregunta de «imagen_fija» con buzzer_enabled: false (la imagen puede ser el propio logo). El logo de prueba va por tipo (theme.types), así que si hay varias de estas, usa para cada una un tipo distinto que no se use en el juego, con una sola pregunta sencilla (p. ej. «pulsador» con la regla como enunciado). Una ronda sin preguntas da aviso.`;
 
 const POINTS = `# Puntos
 
@@ -157,7 +159,9 @@ Todo opcional:
 - noScreen: true → juego sin proyector (los iPads muestran la sala); audio: "ipads" → el sonido sale de los iPads
 - musicSource: "spotify" y spotifyPlaylist: enlace o "spotify:playlist:ID"
 - freezeMode: "pregunta" → las congelaciones se quitan solas en la pregunta siguiente
-Config de ronda (además de los puntos): logo, background ("/uploads/images/…"), jingle ("/uploads/audio/…" o "none").`;
+Config de ronda (además de los puntos): logo, background ("/uploads/images/…"), jingle ("/uploads/audio/…" o "none").
+- Sin sintonías ni música: no pongas nada (no hay ninguna por defecto; solo suenan los pitidos cortos de la pantalla al pulsar, acertar o en la cuenta atrás). jingle "none" solo hace falta para quitar en UNA ronda la sintonía que tenga su tipo.
+- Colores: sácalos del logo o de los logos de las pruebas. Un color muy oscuro como secundario la app lo aclara (se usa como letra sobre fondo oscuro).`;
 
 const MEDIA = `# Medios
 
@@ -179,7 +183,8 @@ La biblioteca tiene imágenes (/uploads/images/), audios (/uploads/audio/) y ví
 - Si en la foto se lee la respuesta (un rótulo, un nombre): recórtala, o «pixelar»/«desenfocar» con «zona», o «tapar» ese rectángulo. Mira el resultado.
 
 ## Medidas recomendadas
-- Pantalla (fondos, imagen fija, «imagen», «aclara», «precio»): horizontal 16:9, 1920×1080 (mínimo ~1280 de ancho). Encuadra a 16:9 las fotos verticales o rellénalas con bandas.
+- Pantalla (fondos, imagen fija, «imagen», «aclara», «precio»): horizontal 16:9, 1920×1080 (mínimo ~1280 de ancho). Las fotos verticales o cuadradas, pásalas a 16:9 aunque la app las ajuste (si no, quedan bandas y encuadres raros): «encuadrar» con el foco donde esté el motivo; si al recortar se pierde algo importante, «rellenar» con bandas del color del fondo. Mira siempre el resultado.
+- Fondo del juego: sin logo ni texto en el centro (queda detrás de las preguntas). Si solo hay versiones con logo, recorta una parte limpia o usa otra versión del mismo diseño.
 - Logos (del juego, de tipo de prueba): PNG con fondo transparente, ~800 px de ancho.
 - Identidad (parejas con imagen): cuadradas o 4:3, todas parecidas.
 - Las fotos se guardan como mucho a 1920 px (se reducen solas). Audio: mp3. Vídeo: mp4 (máx. 50 MB).
@@ -215,6 +220,6 @@ const INSTRUCTIONS = `GameShow es la plataforma de concursos en directo de Kopé
 Con estas herramientas puedes crear y editar juegos (rondas y preguntas de ${TYPE_LIST.length} tipos: ${TYPE_LIST.join(', ')}).
 Antes de crear o editar, lee la guía con la herramienta «guia» (una vez por conversación basta): tiene el formato exacto de cada tipo, los puntos, el tema y consejos.
 También puedes ver, subir (enlace de subida o descarga de internet), editar y crear imágenes: sección «medios» de la guía.
-Los juegos se crean en borrador; el usuario los publica. No se pueden borrar juegos ni tocar uno que esté en directo. Escribe en castellano con tildes y textos cortos.`;
+Antes de dar un juego por terminado, revísalo con «revisar_juego». Los juegos se crean en borrador; el usuario los publica. No se pueden borrar juegos ni tocar uno que esté en directo. Escribe en castellano con tildes y textos cortos.`;
 
 module.exports = { TYPES, TYPE_LIST, SECTIONS, guide, INSTRUCTIONS };

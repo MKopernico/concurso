@@ -92,7 +92,7 @@ async function call(name, args = {}) {
     check('Lote de mensajes → respuestas solo a los que llevan id', Array.isArray(batch.data) && batch.data.length === 2 && batch.data[1].result.tools.length > 10, batch.data && batch.data.length);
     const list = (await mcp({ jsonrpc: '2.0', id: 8, method: 'tools/list' })).data.result.tools;
     const names = list.map(t => t.name);
-    check('tools/list: todas las herramientas con su esquema', ['guia', 'listar_juegos', 'ver_juego', 'crear_juego', 'editar_juego', 'duplicar_juego', 'crear_ronda', 'editar_ronda', 'borrar_ronda', 'ordenar_rondas', 'crear_preguntas', 'editar_pregunta', 'borrar_pregunta', 'ordenar_preguntas', 'listar_medios', 'comprobar_juego'].every(n => names.includes(n)) && list.every(t => t.inputSchema && t.inputSchema.type === 'object' && /^[a-z_]+$/.test(t.name)), names);
+    check('tools/list: todas las herramientas con su esquema', ['guia', 'listar_juegos', 'ver_juego', 'crear_juego', 'editar_juego', 'duplicar_juego', 'crear_ronda', 'editar_ronda', 'borrar_ronda', 'ordenar_rondas', 'crear_preguntas', 'editar_pregunta', 'borrar_pregunta', 'ordenar_preguntas', 'listar_medios', 'comprobar_juego', 'revisar_juego'].every(n => names.includes(n)) && list.every(t => t.inputSchema && t.inputSchema.type === 'object' && /^[a-z_]+$/.test(t.name)), names);
     check('…y las de borrar van marcadas como destructivas', list.find(t => t.name === 'borrar_ronda').annotations.destructiveHint === true && list.find(t => t.name === 'guia').annotations.readOnlyHint === true);
     const unk = await call('no_existe');
     check('Herramienta desconocida → error legible', unk.error && /desconocida/.test(unk.text));
