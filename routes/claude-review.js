@@ -9,6 +9,10 @@
 //                   Cuando se puede calcular, lleva «propuesta» con la herramienta y los datos.
 //   3. avisar     → fallos sin propuesta automática (opciones o elementos repetidos, imagen sin
 //                   respuesta, misma foto dos veces, juego sin logo…).
+// Sin falsos positivos conocidos: Identity y Boom solo son «repetidas» si coinciden también parejas
+// o elementos (comparten enunciado genérico); «Completa el refrán…» y otras órdenes son preguntas;
+// en Precio justo la foto sale pequeña (≤ 500 px × 28 vh): solo avisa si es diminuta (< 250 px);
+// la escaleta compara rondas de la misma prueba (nombre sin «— Ronda 2»), no todas las del tipo.
 // Más «a_ojo»: lo que solo se ve mirando (fotos frente a respuestas, órdenes de Boom, cifras).
 // Lo de estructura (preguntas incompletas, medios que faltan) lo da checkGame (routes/claude.js).
 // Funciones puras: reciben el árbol del juego (gameTree) y un ayudante para medir imágenes.
@@ -114,8 +118,19 @@ function styleIssues(text) {
 
 // ───────────────── 2 y 3. proponer y avisar ─────────────────
 
+// Enunciados que son una orden y no una pregunta («Completa el refrán: …», «Ordena…»)
+const INSTRUCTION = /^\s*[«"¡]?\s*(completa|ordena|empareja|relaciona|une|di|nombra|señala|indica|elige|escribe|adivina|encuentra|calcula|traduce|cita|resuelve|contesta|responde)\b/i;
+// Prueba a la que pertenece una ronda: su nombre sin «— Ronda 2», «· Ronda 2», « 2»…
+const roundBaseText = (name) => String(name || '').replace(/\s*[—–·\-:|]?\s*(?:ronda\s*)?\d+\s*$/i, '').trim() || String(name || '');
+const roundBase = (name) => norm(roundBaseText(name));
+
 function texts(type, c) {
+    // Enunciados genéricos («Empareja cada famoso…», «Ordena de menor a mayor»): para buscar repetidas
+    // cuenta también el contenido (parejas o elementos), no solo el enunciado.
+    const plus = (extra) => c.statement ? [{ text: c.statement, label: 'enunciado', noDup: true }, { text: c.statement + ' · ' + extra, label: 'enunciado', noStyle: true, dupOnly: true }] : [];
     switch (type) {
+        case 'identidad': return plus((c.pairs || []).map(p => [(p.left || {}).text || (p.left || {}).image, (p.right || {}).text || (p.right || {}).image].join(' = ')).join(' · '));
+        case 'boom': return plus((c.items || []).join(' · '));
         case 'abierta': return (c.subs || []).map((s, i) => ({ text: s.text, label: `subpregunta ${i + 1}` }));
         case 'ruleta': return [{ text: c.phrase, label: 'frase', noStyle: true }];
         case 'pictionary': return [{ text: c.word, label: 'palabra', noStyle: true }];
@@ -172,7 +187,7 @@ function reviewGame(tree, h = {}) {
             for (const t of texts(r.type, c)) {
                 const w = t.label === 'enunciado' ? where : `${where} (${t.label})`;
                 if (!t.noStyle) for (const s of styleIssues(t.text)) P('estilo', w, s + ': corrígelo', ids);
-                if (!t.noDup && norm(t.text)) textIndex.push({ key: norm(dropNumbering(t.text)), words: words(t.text), where: w, text: t.text, ids });
+                if (!t.noDup && norm(t.text)) textIndex.push({ key: norm(dropNumbering(t.text)), words: words(t.text), where: w, text: t.text, ids, shown: t.dupOnly ? c.statement : t.text });
             }
             const mk = mediaKey(r.type, c);
             if (mk) { if (!mediaIndex.has(mk)) mediaIndex.set(mk, []); mediaIndex.get(mk).push({ where, ids }); }
@@ -195,7 +210,7 @@ function reviewGame(tree, h = {}) {
                     roundSingles.push(s); singles.push(s);
                 }
                 corr.forEach(i => { const k = norm(opts[i]); if (k) { if (!correctTexts.has(k)) correctTexts.set(k, { text: opts[i], where: [] }); correctTexts.get(k).where.push(where); } });
-                if (c.statement && !/[?¿]/.test(c.statement) && !/(…|\.\.\.)\s*$/.test(c.statement)) P('estilo', where, `no es una pregunta («${cut(c.statement, 60)}»): propón formularla como pregunta o acabarla en «…»`, ids);
+                if (c.statement && !/[?¿]/.test(c.statement) && !/(…|\.\.\.)\s*$/.test(c.statement) && !INSTRUCTION.test(c.statement)) P('estilo', where, `no es una pregunta («${cut(c.statement, 60)}»): propón formularla como pregunta o acabarla en «…»`, ids);
                 if (/\d/.test(dropNumbering(c.statement) + ' ' + opts.join(' '))) numericFacts++;
             }
 
@@ -228,7 +243,10 @@ function reviewGame(tree, h = {}) {
             const img = IMAGE_TYPES.has(r.type) ? c.image : null;
             if (img && /^\/uploads\/images\//.test(img)) {
                 const d = imageDims(img);
-                if (d && d.width && d.height) {
+                if (d && d.width && d.height && r.type === 'precio') {
+                    // En Precio justo la foto va en un recuadro (≤ 500 × 300 px): ni forma ni tamaño importan salvo que sea diminuta
+                    if (Math.max(d.width, d.height) < 250) P('aviso', where, `foto diminuta (${d.width}×${d.height}): en pantalla se verá borrosa; propón una más grande`, ids);
+                } else if (d && d.width && d.height) {
                     const ratio = d.width / d.height;
                     // imagen fija: también lleva carteles o logos; solo se avisa de las verticales
                     if (ratio < (r.type === 'imagen_fija' ? 1 : 1.3)) P('aviso', where, `foto ${ratio < 1 ? 'vertical' : 'casi cuadrada'} (${d.width}×${d.height}): en pantalla quedará con bandas o un encuadre raro. Encuádrala a 16:9 con el foco donde esté el motivo (mira el resultado; si se pierde algo importante, «rellenar» con bandas del color del fondo) y pon la dirección nueva en la pregunta`, ids,
@@ -252,14 +270,14 @@ function reviewGame(tree, h = {}) {
     const byKey = new Map();
     textIndex.forEach(t => { if (!t.key) return; if (!byKey.has(t.key)) byKey.set(t.key, []); byKey.get(t.key).push(t); });
     for (const list of byKey.values()) if (list.length > 1) {
-        P('importante', list[1].where, `pregunta repetida («${cut(dropNumbering(list[0].text))}»), ya está en ${list[0].where}: propón cambiarla por otra o borrarla`, list[1].ids,
+        P('importante', list[1].where, `pregunta repetida («${cut(dropNumbering(list[0].shown))}»), ya está en ${list[0].where}: propón cambiarla por otra o borrarla`, list[1].ids,
             { herramienta: 'borrar_pregunta', question_id: list[1].ids.question_id, o_bien: 'editar_pregunta con otra pregunta' });
     }
     for (let i = 0; i < textIndex.length; i++) for (let j = i + 1; j < textIndex.length; j++) {
         const a = textIndex[i], b = textIndex[j];
         if (a.key === b.key || a.words.size < 4 || b.words.size < 4) continue;
         let inter = 0; a.words.forEach(w => { if (b.words.has(w)) inter++; });
-        if (inter / (a.words.size + b.words.size - inter) >= 0.75) P('aviso', b.where, `muy parecida a ${a.where} («${cut(dropNumbering(a.text), 60)}»): propón cambiar una de las dos`, b.ids);
+        if (inter / (a.words.size + b.words.size - inter) >= 0.75) P('aviso', b.where, `muy parecida a ${a.where} («${cut(dropNumbering(a.shown), 60)}»): propón cambiar una de las dos`, b.ids);
     }
     for (const list of mediaIndex.values()) if (list.length > 1) A('importante', list[1].where, `misma foto o canción que ${list[0].where}`, list[1].ids);
 
@@ -283,15 +301,20 @@ function reviewGame(tree, h = {}) {
     for (const list of names.values()) if (list.length > 1) P('aviso', 'Escaleta', `rondas con el mismo nombre: ${list.map(rWhere).join(', ')}: propón numerarlas`);
     const byType = new Map();
     tree.rounds.forEach(r => { if (!byType.has(r.type)) byType.set(r.type, []); byType.get(r.type).push(r); });
-    for (const [type, list] of byType) {
+    // Se comparan las rondas de una misma prueba (mismo tipo y mismo nombre sin el número de ronda):
+    // «Password» y «Scattergories — Ronda 1» comparten tipo (imagen fija) pero son pruebas distintas.
+    const byTest = new Map();
+    tree.rounds.forEach(r => { const k = r.type + '|' + roundBase(r.name); if (!byTest.has(k)) byTest.set(k, []); byTest.get(k).push(r); });
+    for (const list of byTest.values()) {
         if (list.length < 2) continue;
-        const label = QV.LABELS[type] || type;
-        if (new Set(list.map(r => r.questions.length)).size > 1) P('aviso', 'Escaleta', `las rondas de ${label} no tienen las mismas preguntas: ${list.map(r => `«${r.name}» ${r.questions.length}`).join(', ')}: propón igualarlas`);
+        const type = list[0].type;
+        const label = `«${roundBaseText(list[0].name)}»`;
+        if (new Set(list.map(r => r.questions.length)).size > 1) P('aviso', 'Escaleta', `las rondas ${label} no tienen las mismas preguntas: ${list.map(r => `«${r.name}» ${r.questions.length}`).join(', ')}: propón igualarlas`);
         for (const k of ['time', 'points', 'fastestExtra', 'penalty']) {
             const vals = list.map(r => r.config && r.config[k]);
             if (new Set(vals.map(v => JSON.stringify(v))).size <= 1) continue;
             const m = mode(vals);
-            const que = `las rondas de ${label} tienen distinto «${k}»: ${list.map((r, i) => `«${r.name}» ${vals[i] === undefined ? '—' : vals[i]}`).join(', ')}`;
+            const que = `las rondas ${label} tienen distinto «${k}»: ${list.map((r, i) => `«${r.name}» ${vals[i] === undefined ? '—' : vals[i]}`).join(', ')}`;
             if (m !== undefined && m !== null) P('aviso', 'Escaleta', `${que}: propón dejarlas todas en ${m}`, {}, { herramienta: 'editar_ronda', cambios: list.filter((r, i) => JSON.stringify(vals[i]) !== JSON.stringify(m)).map(r => ({ round_id: r.id, config: { [k]: m } })) });
             else P('aviso', 'Escaleta', `${que}: pregunta al usuario cuál quiere`);
         }

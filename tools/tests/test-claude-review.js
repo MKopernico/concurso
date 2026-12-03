@@ -69,6 +69,9 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
     KEY = (await api('/claude/keys', { method: 'POST', body: { name: 'Pruebas revisar' } })).data.key;
     const vertical = await upload(400, 600, 'ternero vertical.png');
     const wide = await upload(1920, 1080, 'tractor panoramico.png');
+    const square = await upload(400, 400, 'bolo cuadrado.png');
+    const tiny = await upload(200, 150, 'foto diminuta.png');
+    const famosos = (a, b, c) => ({ content: { statement: 'Empareja cada famoso con su curiosidad', pairs: [{ left: { text: a }, right: { text: 'Colecciona sellos' } }, { left: { text: b }, right: { text: 'Tiene un gato' } }, { left: { text: c }, right: { text: 'Toca el piano' } }] } });
 
     const list = (await (await fetch(B + '/mcp/' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()).result.tools;
     const tool = list.find(t => t.name === 'revisar_juego');
@@ -107,6 +110,9 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
                 { content: { image: vertical, answer: 'Ternero' } },
             ] },
             { name: 'Patata caliente', type: 'imagen_fija' },
+            { name: 'Identity 1', type: 'identidad', questions: [famosos('Ana', 'Luis', 'Marta')] },
+            { name: 'Identity 2', type: 'identidad', questions: [famosos('Ana', 'Luis', 'Marta')] },
+            { name: 'Precio', type: 'precio', questions: [{ content: { statement: '¿Cuánto cuesta esto?', correct_value: 10, image: tiny } }] },
         ],
     });
     check('Se crea el juego con fallos', bad.json && bad.json.ok, bad.text);
@@ -146,6 +152,8 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
     const rep = P(/pregunta repetida/, 'importante');
     check('Proponer: pregunta repetida, con «borrar_pregunta» de la segunda', rep && /Francia/.test(rep.que) && rep.propuesta.herramienta === 'borrar_pregunta' && rep.propuesta.question_id === q[1].questions[0].id, rep);
     check('Proponer: muy parecidas («huerto» / «huerta»)', P(/muy parecida/));
+    check('Proponer: Identity repetida (mismo enunciado y mismas parejas), con el enunciado legible', rv.proponer.some(x => /pregunta repetida \(«Empareja cada famoso con su curiosidad»\), ya está en Ronda 7/.test(x.que)), rv.proponer.filter(x => /repetida/.test(x.que)).map(x => x.que));
+    check('Proponer: en Precio justo solo la foto diminuta (no su forma ni «pequeña»)', P(/foto diminuta \(200×150\)/) && !rv.proponer.some(x => /«Precio»/.test(x.donde) && /casi cuadrada|vertical|foto pequeña/.test(x.que)), rv.proponer.filter(x => /Precio/.test(x.donde)).map(x => x.que));
     check('Proponer: opción larga y correcta que destaca, para que Claude la acorte', P(/opciones largas.*versión más corta/) && P(/mucho más larga/));
     check('Proponer: correcta escrita en el enunciado, no es pregunta, falta «¿»', P(/aparece escrita en el enunciado/) && P(/no es una pregunta/) && P(/falta el «¿» de apertura/), rv.proponer.filter(x => /¿|pregunta \(/.test(x.que)).map(x => x.que));
     const pos = rv.proponer.find(x => /siempre la A/.test(x.que) && x.round_id === q[0].id);
@@ -175,7 +183,7 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
     // ── Juego limpio: no tiene que salir nada
     const good = await call('crear_juego', {
         name: 'Juego limpio',
-        theme: { logo: wide, primaryColor: '#F28C1A', secondaryColor: '#9CC72A', types: { multirespuesta: { logo: wide }, boom: { logo: wide }, abierta: { logo: wide }, imagen: { logo: wide } } },
+        theme: { logo: wide, primaryColor: '#F28C1A', secondaryColor: '#9CC72A', types: { multirespuesta: { logo: wide }, boom: { logo: wide }, abierta: { logo: wide }, imagen: { logo: wide }, identidad: { logo: wide }, precio: { logo: wide }, imagen_fija: { logo: wide } } },
         rounds: [
             { name: '50x15 · Ronda 1', type: 'multirespuesta', questions: [
                 mc('¿Cuál es el planeta más grande del sistema solar?', ['Marte', 'Júpiter', 'Saturno', 'Neptuno'], 1),
@@ -183,11 +191,18 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
                 mc('¿Cuál de estos animales NO es rumiante?', ['Cabra', 'Oveja', 'Ciervo', 'Caballo'], 3),
             ] },
             { name: '50x15 · Ronda 2', type: 'multirespuesta', questions: [
-                mc('¿Qué uva es típica de Rioja?', ['Tempranillo', 'Albariño', 'Monastrell', 'Verdejo'], 0),
+                mc('Completa el refrán: «Cría ___ y échate a dormir»', ['Fama', 'Cuervos', 'Hijos', 'Odio'], 0),
                 mc('El queso manchego con DOP se elabora con leche de…', ['Cabra', 'Vaca', 'Oveja manchega', 'Búfala'], 2),
                 mc('¿De qué planta se obtiene el tequila?', ['Aloe vera', 'Agave azul', 'Cactus', 'Maguey verde'], 1),
             ] },
-            { name: 'Boom', type: 'boom', questions: [{ content: { statement: 'Ordena el ciclo de un insecto con metamorfosis completa', items: ['Huevo', 'Larva', 'Pupa', 'Adulto'] } }] },
+            { name: 'Boom', type: 'boom', questions: [{ content: { statement: 'Ordena el ciclo de un insecto con metamorfosis completa', items: ['Huevo', 'Larva', 'Pupa', 'Adulto'] } },
+                { content: { statement: 'Ordena de menor a mayor', items: ['Uno', 'Dos', 'Tres'] } }, { content: { statement: 'Ordena de menor a mayor', items: ['Gato', 'Perro', 'Caballo'] } }] },
+            { name: 'Identity — Ronda 1', type: 'identidad', questions: [famosos('Ana', 'Luis', 'Marta')] },
+            { name: 'Identity — Ronda 2', type: 'identidad', questions: [famosos('Pedro', 'Rosa', 'Juan')] },
+            { name: 'Precio Justo', type: 'precio', questions: [{ content: { statement: '¿Cuánto cuesta este bolo?', correct_value: 33, image: square } }] },
+            { name: 'Password', type: 'imagen_fija', questions: [{ content: { image: wide, statement: '¡Password!', buzzer_enabled: false } }] },
+            { name: 'Scattergories — Ronda 1', type: 'imagen_fija', questions: [{ content: { image: wide, statement: 'Letra M', buzzer_enabled: false } }, { content: { image: wide, statement: 'Letra A', buzzer_enabled: false } }] },
+            { name: 'Scattergories — Ronda 2', type: 'imagen_fija', questions: [{ content: { image: wide, statement: 'Letra C', buzzer_enabled: false } }, { content: { image: wide, statement: 'Letra L', buzzer_enabled: false } }] },
             { name: 'Lo sabe, no lo sabe', type: 'abierta', questions: [{ content: { statement: 'Contesta a las siguientes preguntas.', subs: [
                 { text: '¿Cuántos metros cuadrados tiene una fanega castellana?', answer: '6.440 m²', alts: '6440 / 6.440 / 6440 m2' },
                 { text: '¿Qué carencia da clorosis en las hojas jóvenes: hierro o magnesio?', answer: 'Hierro', alts: 'Fe' },
@@ -196,7 +211,7 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
         ],
     });
     const rg = (await call('revisar_juego', { game_id: good.json.game_id })).json;
-    check('Juego limpio: nada que arreglar, proponer ni avisar', rg && rg.resumen.arreglado === 0 && rg.resumen.se_arreglaria === 0 && rg.resumen.proponer === 0 && rg.resumen.avisar === 0 && rg.resumen.ready_to_publish === true, rg && [rg.proponer, rg.avisar, rg.arreglado]);
+    check('Juego limpio (Identity con el mismo enunciado, Boom «Ordena de menor a mayor» dos veces, foto cuadrada en Precio, «Completa el refrán…», Password y Scattergories con distinto número de preguntas): nada que arreglar, proponer ni avisar', rg && rg.resumen.arreglado === 0 && rg.resumen.se_arreglaria === 0 && rg.resumen.proponer === 0 && rg.resumen.avisar === 0 && rg.resumen.ready_to_publish === true, rg && [rg.proponer, rg.avisar, rg.arreglado]);
     check('…pero sí la lista de lo que hay que mirar a ojo', rg.a_ojo.some(a => a.items && a.items[0].imagen === wide) && rg.a_ojo.some(a => /dificultad/.test(a.que)));
 
     // ── La guía cuenta lo aprendido
