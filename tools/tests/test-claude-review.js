@@ -187,7 +187,7 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
         rounds: [
             { name: '50x15 · Ronda 1', type: 'multirespuesta', questions: [
                 mc('¿Cuál es el planeta más grande del sistema solar?', ['Marte', 'Júpiter', 'Saturno', 'Neptuno'], 1),
-                mc('¿Qué cereal se usa para la cerveza?', ['Centeno', 'Trigo', 'Cebada', 'Avena'], 2),
+                mc('Baile español: paso_____', ['Simple', 'A paso', 'Doble', 'Lento'], 2),
                 mc('¿Cuál de estos animales NO es rumiante?', ['Cabra', 'Oveja', 'Ciervo', 'Caballo'], 3),
             ] },
             { name: '50x15 · Ronda 2', type: 'multirespuesta', questions: [
@@ -206,12 +206,15 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
             { name: 'Lo sabe, no lo sabe', type: 'abierta', questions: [{ content: { statement: 'Contesta a las siguientes preguntas.', subs: [
                 { text: '¿Cuántos metros cuadrados tiene una fanega castellana?', answer: '6.440 m²', alts: '6440 / 6.440 / 6440 m2' },
                 { text: '¿Qué carencia da clorosis en las hojas jóvenes: hierro o magnesio?', answer: 'Hierro', alts: 'Fe' },
+                { text: 'En la tabla periódica, ¿Ca corresponde a calcio o a carbono?', answer: 'Calcio' },
+                { text: 'Entre estas dos capitales, ¿París o Roma está más al norte?', answer: 'París', alts: 'Paris' },
+                { text: '¿Quién es el máximo goleador de la selección española de fútbol?', answer: 'David Villa (59)', alts: 'David Villa / Villa' },
             ] } }] },
             { name: 'Adivina la imagen', type: 'imagen', questions: [{ content: { image: wide, answer: 'Tractor' } }] },
         ],
     });
     const rg = (await call('revisar_juego', { game_id: good.json.game_id })).json;
-    check('Juego limpio (Identity con el mismo enunciado, Boom «Ordena de menor a mayor» dos veces, foto cuadrada en Precio, «Completa el refrán…», Password y Scattergories con distinto número de preguntas): nada que arreglar, proponer ni avisar', rg && rg.resumen.arreglado === 0 && rg.resumen.se_arreglaria === 0 && rg.resumen.proponer === 0 && rg.resumen.avisar === 0 && rg.resumen.ready_to_publish === true, rg && [rg.proponer, rg.avisar, rg.arreglado]);
+    check('Juego limpio (Identity con el mismo enunciado, Boom «Ordena de menor a mayor» dos veces, foto cuadrada en Precio, «Completa el refrán…», «paso_____», «, ¿Ca…», «, ¿París…», «David Villa (59)», Password y Scattergories con distinto número de preguntas): nada que arreglar, proponer ni avisar', rg && rg.resumen.arreglado === 0 && rg.resumen.se_arreglaria === 0 && rg.resumen.proponer === 0 && rg.resumen.avisar === 0 && rg.resumen.ready_to_publish === true, rg && [rg.proponer, rg.avisar, rg.arreglado]);
     check('…pero sí la lista de lo que hay que mirar a ojo', rg.a_ojo.some(a => a.items && a.items[0].imagen === wide) && rg.a_ojo.some(a => /dificultad/.test(a.que)));
 
     // ── La guía cuenta lo aprendido

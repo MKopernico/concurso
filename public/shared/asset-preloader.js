@@ -138,6 +138,9 @@
                 report();
                 return alreadyCached(file).then(function(hit) {
                     if (hit) { state.bytes += file.size; return; }
+                    // Copia vieja (el archivo cambió con la misma URL): fuera antes de bajarlo, para
+                    // que ni el service worker ni nadie la sirva en lugar del archivo nuevo.
+                    return (cache ? cache.delete(file.url).catch(function() {}) : Promise.resolve()).then(function() {
                     var attempt = function(n) {
                         return processFile(file, cache, function(b) { state.bytes += b; report(); }).catch(function(err) {
                             if (err.fatal || n >= RETRIES) throw err;
@@ -145,6 +148,7 @@
                         });
                     };
                     return attempt(0);
+                    });
                 }).catch(function(err) {
                     failed.push({ url: file.url, reason: err.message || 'Error desconocido' });
                 }).then(function() {

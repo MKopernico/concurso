@@ -38,6 +38,10 @@ function gsRangeResponse(cached, rangeHeader) {
 }
 
 function gsServeMedia(request) {
+    // La precarga pide con 'no-store' cuando su copia está vieja (el archivo cambió en el servidor
+    // con la misma URL, p. ej. «Reducir fotos pesadas»): esa petición va siempre a la red. Antes se
+    // le devolvía la copia vieja y la descarga daba «Archivo incompleto» una y otra vez.
+    if (request.cache === 'no-store' || request.cache === 'reload') return fetch(request);
     return caches.match(request.url).then(function(cached) {
         if (!cached) return fetch(request);
         var range = request.headers.get('Range');

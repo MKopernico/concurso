@@ -49,12 +49,23 @@ function readableOnDark(hex) {
 
 // ───────────────── 1. arreglos obvios ─────────────────
 
+// Tras «, ¿» va minúscula («…, ¿qué…»), pero solo en palabras corrientes: un nombre propio
+// («, ¿París o Roma?») o un símbolo («, ¿Ca corresponde a…») se quedan como están.
+const AFTER_COMMA_LOWER = new Set(['que', 'quien', 'quienes', 'cual', 'cuales', 'cuando', 'cuanto', 'cuanta', 'cuantos', 'cuantas', 'como', 'donde', 'adonde',
+    'por', 'para', 'en', 'de', 'del', 'a', 'al', 'con', 'sin', 'es', 'son', 'era', 'eran', 'fue', 'fueron', 'esta', 'estan', 'hay', 'habia', 'y', 'o', 'no', 'si',
+    'verdad', 'sabes', 'sabias', 'sabeis', 'conoces', 'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'se', 'lo', 'le', 'les', 'tiene', 'tienen', 'puede', 'pueden']);
+// La palabra entera: «¿ATV» (siglas) no es la «a» de «¿A qué…»
+const commaUpperRe = () => /([,;]\s*[¿¡])(\p{Lu})(\p{L}*)/gu;
+const lowerable = (b, rest) => rest === rest.toLowerCase() && AFTER_COMMA_LOWER.has(norm(b + rest));
+const lowerAfterComma = (t) => t.replace(commaUpperRe(), (m, a, b, rest) => lowerable(b, rest) ? a + b.toLowerCase() + rest : m);
+const hasUpperAfterComma = (t) => [...String(t).matchAll(commaUpperRe())].some(m => lowerable(m[2], m[3]));
+
 // Texto de pregunta arreglado (sin cambiar el sentido)
 function fixText(s) {
     let t = String(s == null ? '' : s);
     t = t.replace(NUMBERING, '');
     t = t.replace(/[ \t ]{2,}/g, ' ').trim();
-    t = t.replace(/([,;]\s*[¿¡])(\p{Lu})(?=\p{Ll})/gu, (m, a, b) => a + b.toLowerCase());
+    t = lowerAfterComma(t);
     t = t.replace(/\s*[:;,]+$/, '');
     const opens = (t.match(/¿/g) || []).length, closes = (t.match(/\?/g) || []).length;
     if (opens > closes && /[\p{L}\p{N}»)"']$/u.test(t)) t += '?';
@@ -65,7 +76,8 @@ const fixSpaces = (s) => String(s == null ? '' : s).replace(/[ \t ]{2,}/g, ' ')
 
 // Respuesta abierta: variantes de una cifra que un equipo escribiría y que no se darían por buenas
 function missingNumberVariants(sub) {
-    const ans = String(sub.answer || '');
+    // La cifra entre paréntesis es un dato de más («David Villa (59)»), no la respuesta
+    const ans = String(sub.answer || '').replace(/\([^)]*\)/g, ' ');
     const m = /\d[\d.,  ]*\d|\d/.exec(ans);
     if (!m) return [];
     const tok = m[0].replace(/[  ]/g, ' ').trim();
@@ -105,7 +117,7 @@ function fixGame(tree) {
 function styleIssues(text) {
     const s = String(text || '');
     const out = [];
-    if (/,\s*¿\p{Lu}(?=\p{Ll})/u.test(s)) out.push('mayúscula después de «, ¿» (va en minúscula: «…, ¿qué…»)');
+    if (hasUpperAfterComma(s)) out.push('mayúscula después de «, ¿» (va en minúscula: «…, ¿qué…»)');
     const opens = (s.match(/¿/g) || []).length, closes = (s.match(/\?/g) || []).length;
     if (opens !== closes) out.push(opens < closes ? 'falta el «¿» de apertura' : 'signos de interrogación sin pareja («¿» y «?»)');
     const exO = (s.match(/¡/g) || []).length, exC = (s.match(/!/g) || []).length;
@@ -210,7 +222,7 @@ function reviewGame(tree, h = {}) {
                     roundSingles.push(s); singles.push(s);
                 }
                 corr.forEach(i => { const k = norm(opts[i]); if (k) { if (!correctTexts.has(k)) correctTexts.set(k, { text: opts[i], where: [] }); correctTexts.get(k).where.push(where); } });
-                if (c.statement && !/[?¿]/.test(c.statement) && !/(…|\.\.\.)\s*$/.test(c.statement) && !INSTRUCTION.test(c.statement)) P('estilo', where, `no es una pregunta («${cut(c.statement, 60)}»): propón formularla como pregunta o acabarla en «…»`, ids);
+                if (c.statement && !/[?¿]/.test(c.statement) && !/(…|\.\.\.)[\s"”»'’]*$/.test(c.statement) && !/_{2,}/.test(c.statement) && !INSTRUCTION.test(c.statement)) P('estilo', where, `no es una pregunta («${cut(c.statement, 60)}»): propón formularla como pregunta o acabarla en «…»`, ids);
                 if (/\d/.test(dropNumbering(c.statement) + ' ' + opts.join(' '))) numericFacts++;
             }
 
