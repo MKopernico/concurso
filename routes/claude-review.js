@@ -191,6 +191,7 @@ function reviewGame(tree, h = {}) {
 
     for (const r of tree.rounds) {
         const roundSingles = [];
+        const verticals = []; // fotos verticales o casi cuadradas de la ronda: se proponen juntas al final
         for (const q of r.questions) {
             const c = q.content || {};
             const where = qWhere(r, q);
@@ -222,7 +223,7 @@ function reviewGame(tree, h = {}) {
                     roundSingles.push(s); singles.push(s);
                 }
                 corr.forEach(i => { const k = norm(opts[i]); if (k) { if (!correctTexts.has(k)) correctTexts.set(k, { text: opts[i], where: [] }); correctTexts.get(k).where.push(where); } });
-                if (c.statement && !/[?¿]/.test(c.statement) && !/(…|\.\.\.)[\s"”»'’]*$/.test(c.statement) && !/_{2,}/.test(c.statement) && !INSTRUCTION.test(c.statement)) P('estilo', where, `no es una pregunta («${cut(c.statement, 60)}»): propón formularla como pregunta o acabarla en «…»`, ids);
+                if (c.statement && !/[?¿]/.test(c.statement) && !/(…|\.\.\.)[\s"”»'’]*$/.test(c.statement) && !/_{2,}/.test(c.statement) && !INSTRUCTION.test(c.statement)) P('estilo', where, `frase para completar sin «…» («${cut(c.statement, 60)}»): propón acabarla en «…» (no la conviertas en pregunta ni cambies el resto del texto)`, ids);
                 if (/\d/.test(dropNumbering(c.statement) + ' ' + opts.join(' '))) numericFacts++;
             }
 
@@ -261,13 +262,26 @@ function reviewGame(tree, h = {}) {
                 } else if (d && d.width && d.height) {
                     const ratio = d.width / d.height;
                     // imagen fija: también lleva carteles o logos; solo se avisa de las verticales
-                    if (ratio < (r.type === 'imagen_fija' ? 1 : 1.3)) P('aviso', where, `foto ${ratio < 1 ? 'vertical' : 'casi cuadrada'} (${d.width}×${d.height}): en pantalla quedará con bandas o un encuadre raro. Encuádrala a 16:9 con el foco donde esté el motivo (mira el resultado; si se pierde algo importante, «rellenar» con bandas del color del fondo) y pon la dirección nueva en la pregunta`, ids,
-                        { herramienta: 'editar_imagen', url: img, operaciones: [{ op: 'encuadrar', proporcion: '16:9', foco: 'centro' }], despues: 'editar_pregunta con content.image = la dirección nueva' });
+                    if (ratio < (r.type === 'imagen_fija' ? 1 : 1.3)) verticals.push({ where, ids, img, d, ratio });
                     if (d.width < 800) P('aviso', where, `foto pequeña (${d.width}×${d.height}): a pantalla completa se verá borrosa; propón una más grande`, ids);
                 }
                 if (r.type === 'imagen' || r.type === 'aclara' || (r.type === 'imagen_fija' && c.answer)) photos.push({ donde: where, question_id: q.id, imagen: img, respuesta: c.answer || null });
             }
             if (r.type === 'imagen' && !String(c.answer || '').trim()) A('aviso', where, 'sin respuesta: el coordinador no sabrá qué dar por bueno', ids);
+        }
+        // Fotos verticales: una propuesta por ronda. Los carteles de película y las portadas son verticales
+        // a propósito (se dejan así); las fotos se encuadran a 16:9.
+        if (verticals.length) {
+            const POSTER = 'si son carteles de película, portadas u otras imágenes verticales a propósito, se quedan así; si son fotos, encuádralas a 16:9 con el foco donde esté el motivo (mira el resultado; si se pierde algo importante, «rellenar» con bandas del color del fondo) y pon la dirección nueva en la pregunta';
+            const enc = (v) => ({ question_id: v.ids.question_id, url: v.img, operaciones: [{ op: 'encuadrar', proporcion: '16:9', foco: 'centro' }] });
+            if (verticals.length === 1) {
+                const v = verticals[0];
+                P('aviso', v.where, `foto ${v.ratio < 1 ? 'vertical' : 'casi cuadrada'} (${v.d.width}×${v.d.height}): en pantalla quedará con bandas; ${POSTER}`, v.ids,
+                    { herramienta: 'editar_imagen', url: v.img, operaciones: enc(v).operaciones, despues: 'editar_pregunta con content.image = la dirección nueva' });
+            } else {
+                P('aviso', rWhere(r), `${verticals.length} fotos verticales o casi cuadradas (${verticals.map(v => `${v.d.width}×${v.d.height}`).filter((x, i, a) => a.indexOf(x) === i).join(', ')}): en pantalla quedarán con bandas; ${POSTER}. Pregúntalo una vez para toda la ronda`, { round_id: r.id },
+                    { herramienta: 'editar_imagen', fotos: verticals.map(enc), despues: 'editar_pregunta con content.image = la dirección nueva de cada una' });
+            }
         }
         // correcta siempre en el mismo sitio dentro de la ronda → nuevo orden de opciones
         if (roundSingles.length >= 3 && roundSingles.every(s => s.idx === roundSingles[0].idx)) {

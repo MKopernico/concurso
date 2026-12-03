@@ -155,13 +155,13 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
     check('Proponer: Identity repetida (mismo enunciado y mismas parejas), con el enunciado legible', rv.proponer.some(x => /pregunta repetida \(«Empareja cada famoso con su curiosidad»\), ya está en Ronda 7/.test(x.que)), rv.proponer.filter(x => /repetida/.test(x.que)).map(x => x.que));
     check('Proponer: en Precio justo solo la foto diminuta (no su forma ni «pequeña»)', P(/foto diminuta \(200×150\)/) && !rv.proponer.some(x => /«Precio»/.test(x.donde) && /casi cuadrada|vertical|foto pequeña/.test(x.que)), rv.proponer.filter(x => /Precio/.test(x.donde)).map(x => x.que));
     check('Proponer: opción larga y correcta que destaca, para que Claude la acorte', P(/opciones largas.*versión más corta/) && P(/mucho más larga/));
-    check('Proponer: correcta escrita en el enunciado, no es pregunta, falta «¿»', P(/aparece escrita en el enunciado/) && P(/no es una pregunta/) && P(/falta el «¿» de apertura/), rv.proponer.filter(x => /¿|pregunta \(/.test(x.que)).map(x => x.que));
+    check('Proponer: correcta escrita en el enunciado, frase para completar sin «…», falta «¿»', P(/aparece escrita en el enunciado/) && P(/frase para completar sin «…»/) && P(/falta el «¿» de apertura/), rv.proponer.filter(x => /¿|pregunta \(/.test(x.que)).map(x => x.que));
     const pos = rv.proponer.find(x => /siempre la A/.test(x.que) && x.round_id === q[0].id);
     check('Proponer: correcta siempre en la A → nuevo orden calculado (la correcta sigue siendo la misma opción)', pos && pos.propuesta.herramienta === 'editar_pregunta' && pos.propuesta.cambios.length >= 2 && pos.propuesta.cambios.every(c => { const orig = q[0].questions.find(x => x.id === c.question_id).content; return c.content.options[c.content.correct[0]] === orig.options[orig.correct[0]] && c.content.options.length === orig.options.length; }), pos);
     check('Proponer: correcta en la A en casi todo el juego (sin repetir las de la ronda)', P(/la A en 9 de 9/));
     check('Proponer: «París» correcta 3 veces', P(/«París» es la respuesta correcta en 3/));
-    const foto = P(/foto vertical \(400×600\)/);
-    check('Proponer: foto vertical → encuadre 16:9 listo para «editar_imagen»; y foto pequeña', foto && foto.propuesta.herramienta === 'editar_imagen' && foto.propuesta.url === vertical && foto.propuesta.operaciones[0].proporcion === '16:9' && P(/foto pequeña/), foto);
+    const foto = P(/2 fotos verticales o casi cuadradas \(400×600\)/);
+    check('Proponer: fotos verticales de una ronda → UNA propuesta (carteles y portadas se quedan; fotos a 16:9) lista para «editar_imagen»; y foto pequeña', foto && /carteles de película/.test(foto.que) && foto.propuesta.herramienta === 'editar_imagen' && foto.propuesta.fotos.length === 2 && foto.propuesta.fotos.every(x => x.url === vertical && x.operaciones[0].proporcion === '16:9') && !P(/^foto vertical/) && P(/foto pequeña/), foto);
     const tim = P(/distinto «time»/);
     check('Proponer: rondas con distinto número de preguntas, mismo nombre, y tiempo distinto → pregunta (no hay mayoría)', P(/no tienen las mismas preguntas/) && P(/mismo nombre/) && tim && !tim.propuesta && /pregunta al usuario/.test(tim.que), tim);
     const empty = P(/no tiene preguntas/);
@@ -220,6 +220,7 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
     // ── La guía cuenta lo aprendido
     const g = (await call('guia')).text;
     check('Guía: revisar_juego en el flujo, sin sintonías = no poner nada, fotos a 16:9, pruebas fuera de la app, variantes de cifras', /revisar_juego/.test(g) && /Sin sintonías ni música: no pongas nada/.test(g) && /pásalas a 16:9/.test(g) && /fuera de la app/.test(g) && /6440 \/ 6\.440/.test(g));
+    check('Guía: informe para validar (sí / no / corrección) y respetar el texto del original', /Informe para validar \(sí \/ no \/ corrección\)/.test(g) && /Respeta el texto original/.test(g) && /no reescribas para «pulirlo»/.test(g) && /carteles de película/.test(g) && /Copia solo las pruebas que te piden/.test(g));
     const init = await (await fetch(B + '/mcp/' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'initialize', params: {} }) })).json();
     check('Las instrucciones al conectar piden revisar con revisar_juego', /revisar_juego/.test(init.result.instructions));
 
