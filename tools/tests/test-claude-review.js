@@ -56,6 +56,8 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
     check('Abierta: «6.440 m²» sin alternativas → faltan «6.440» y «6440»', JSON.stringify(R.missingNumberVariants({ answer: '6.440 m²' }).sort()) === JSON.stringify(['6.440', '6440']), R.missingNumberVariants({ answer: '6.440 m²' }));
     check('Abierta: con «6440 / 6.440» en alts no falta nada; «Neem» no es cifra', !R.missingNumberVariants({ answer: '6.440 m²', alts: '6440 / 6.440' }).length && !R.missingNumberVariants({ answer: 'Neem' }).length);
     check('Abierta: decimales con coma valen igual que con punto', !R.missingNumberVariants({ answer: '41,6 kg', alts: '41,6' }).length, R.missingNumberVariants({ answer: '41,6 kg', alts: '41,6' }));
+    check('fixText: numeración, «, ¿Qué», «:» final, «?» que falta, minúscula, espacios', R.fixText('1. Botánicamente  hablando, ¿Qué es un tomate?') === 'Botánicamente hablando, ¿qué es un tomate?' && R.fixText('2) ordena de menor a mayor:') === 'Ordena de menor a mayor' && R.fixText('¿Cuántos kilos tiene un quintal') === '¿Cuántos kilos tiene un quintal?' && R.fixText('¿qué es esto?') === '¿Qué es esto?', [R.fixText('1. Botánicamente  hablando, ¿Qué es un tomate?'), R.fixText('2) ordena de menor a mayor:'), R.fixText('¿Cuántos kilos tiene un quintal'), R.fixText('¿qué es esto?')]);
+    check('fixText: no toca siglas ni lo que está bien («, ¿ATV o quad?», «El queso… de…»)', R.fixText('Dime, ¿ATV o quad?') === 'Dime, ¿ATV o quad?' && R.fixText('El queso manchego se hace con leche de…') === 'El queso manchego se hace con leche de…' && R.fixText('Año 1955: ¿qué pasó?') === 'Año 1955: ¿qué pasó?');
     const st = R.styleIssues('Botánicamente hablando, ¿Qué es un tomate?');
     check('Estilo: mayúscula tras «, ¿»', st.length === 1 && /mayúscula/.test(st[0]), st);
     check('Estilo: interrogación sin pareja, «:» final, dobles espacios, minúscula inicial', /pareja/.test(R.styleIssues('¿Qué es esto')) && /acaba en/.test(R.styleIssues('Ordena de menor a mayor:')) && /dobles/.test(R.styleIssues('Hola  mundo.')) && /minúscula/.test(R.styleIssues('ordena esto.')));
@@ -70,13 +72,13 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
 
     const list = (await (await fetch(B + '/mcp/' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()).result.tools;
     const tool = list.find(t => t.name === 'revisar_juego');
-    check('revisar_juego está en la lista, de solo lectura', tool && tool.annotations.readOnlyHint === true && tool.inputSchema.required[0] === 'game_id', tool);
+    check('revisar_juego está en la lista, con «arreglar» opcional', tool && tool.annotations.readOnlyHint === false && tool.inputSchema.required.join() === 'game_id' && tool.inputSchema.properties.arreglar.type === 'boolean', tool);
     check('Juego que no existe → error legible', (await call('revisar_juego', { game_id: 'g_nada' })).error);
 
     // ── Juego con fallos a propósito
     const bad = await call('crear_juego', {
         name: 'Juego con fallos',
-        theme: { secondaryColor: '#0822e2', types: { multirespuesta: { logo: wide } } },
+        theme: { secondaryColor: '#0822e2', types: { multirespuesta: { logo: wide }, imagen_fija: { logo: wide } } },
         rounds: [
             { name: 'Preguntas 1', type: 'multirespuesta', config: { time: 30 }, questions: [
                 mc('1. ¿Cuál es la capital de Francia?', ['París', 'Roma', 'Berlín', 'Madrid'], 0),
@@ -93,11 +95,12 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
             ] },
             { name: 'Ordenar', type: 'boom', questions: [
                 { content: { statement: '1. Ordena de menor a mayor:', items: ['Uno', 'Dos', 'Dos'] } },
-                { content: { statement: 'Ordena estas dos cosas.', items: ['Antes', 'Después'] } },
+                { content: { statement: 'ordena estas dos cosas.', items: ['Antes', 'Después'] } },
             ] },
             { name: 'Lo sabe', type: 'abierta', questions: [{ content: { statement: 'Contesta.', subs: [
-                { text: '¿Cuántos metros cuadrados tiene una fanega?', answer: '6.440 m²' },
+                { text: '¿Cuántos metros cuadrados tiene una fanega', answer: '6.440 m²' },
                 { text: '¿Quién escribió el Quijote?', answer: 'Miguel de Cervantes Saavedra' },
+                { text: 'Qué cereal se maltea para la cerveza?', answer: 'Cebada' },
             ] } }] },
             { name: 'Adivina', type: 'imagen', questions: [
                 { content: { image: vertical, answer: '' } },
@@ -107,32 +110,68 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
         ],
     });
     check('Se crea el juego con fallos', bad.json && bad.json.ok, bad.text);
-    const rv = (await call('revisar_juego', { game_id: bad.json.game_id })).json;
-    const has = (nivel, re, donde) => rv.revisar.some(x => x.nivel === nivel && re.test(x.que) && (!donde || donde.test(x.donde)));
-    check('Resultado: resumen, estructura, revisar y a_ojo', rv && rv.resumen && rv.estructura && Array.isArray(rv.revisar) && Array.isArray(rv.a_ojo) && rv.resumen.importante === rv.revisar.filter(x => x.nivel === 'importante').length, rv);
-    check('Ordenado: primero lo importante, luego avisos y estilo', rv.revisar.map(x => ({ importante: 0, aviso: 1, estilo: 2 })[x.nivel]).every((v, i, a) => !i || a[i - 1] <= v));
-    check('Pregunta repetida (aunque una lleve «1.»), con ids para corregirla', rv.revisar.some(x => x.nivel === 'importante' && /repetida/.test(x.que) && /Francia/.test(x.que) && x.question_id && x.round_id), rv.revisar.filter(x => /repetida/.test(x.que)));
-    check('Muy parecidas («huerto» / «huerta»)', has('aviso', /muy parecida/), rv.revisar.filter(x => /parecida/.test(x.que)));
-    check('Opciones repetidas', has('importante', /opciones repetidas/));
-    check('Numeración: un aviso por ronda con los ids', rv.revisar.filter(x => /empiezan? por un número/.test(x.que)).length === 2 && rv.revisar.some(x => /todas las preguntas empiezan/.test(x.que) && x.question_ids && x.question_ids.length === 4), rv.revisar.filter(x => /número/.test(x.que)));
-    check('Mayúscula tras «, ¿» y «:» final', has('estilo', /mayúscula/) && has('estilo', /acaba en «:»/));
-    check('Enunciado que no es pregunta', has('estilo', /no es una pregunta/, /pregunta 3/));
-    check('Opción larga y correcta que destaca por larga', has('aviso', /opciones largas/) && has('aviso', /mucho más larga/));
-    check('La correcta escrita en el enunciado', has('aviso', /aparece escrita en el enunciado/));
-    check('Correcta siempre en la misma posición (ronda y juego)', has('aviso', /siempre la A/) && has('aviso', /la A en 9 de 9/), rv.revisar.filter(x => /la A/.test(x.que)));
-    check('Misma respuesta correcta 3 veces («París»)', has('aviso', /«París» es la respuesta correcta en 3/));
-    check('Boom: elementos repetidos y pocos elementos', has('importante', /elementos repetidos/) && has('aviso', /solo 2 elementos/));
-    check('Abierta: faltan «6.440»/«6440» y alternativas de nombre largo', has('aviso', /«6\.440» o «6440»|«6440» o «6\.440»/) && has('estilo', /sin alternativas/));
-    check('Foto vertical (con el consejo de encuadrar a 16:9) y pequeña', has('aviso', /foto vertical \(400×600\).*16:9/) && has('aviso', /foto pequeña/));
-    check('Imagen sin respuesta y misma foto en dos preguntas', has('aviso', /sin respuesta/) && has('importante', /misma foto/));
-    check('Rondas: mismo nombre, distinto número de preguntas y distinto tiempo', has('aviso', /mismo nombre/) && has('aviso', /no tienen las mismas preguntas: «Preguntas 1» 4, «PREGUNTAS 1» 5/) && has('aviso', /distinto «time»/), rv.revisar.filter(x => x.donde === 'Escaleta'));
-    check('Ronda vacía, con el consejo de la imagen fija sin pulsador', has('aviso', /no tiene preguntas.*imagen_fija/) && rv.estructura.warnings.some(w => /no tiene preguntas/.test(w)));
-    check('Tema: sin logo, logo de prueba que falta y secundario oscuro', has('aviso', /no tiene logo/) && has('aviso', /no para .*boom/) && has('estilo', /#0822e2.*#6b7aee/));
+    const BID = bad.json.game_id;
+    const stmt = async (ri, qi) => (await call('ver_juego', { game_id: BID })).json.rounds[ri].questions[qi].content;
+
+    // Solo mirar (arreglar: false): dice qué arreglaría y no toca nada
+    const dry = (await call('revisar_juego', { game_id: BID, arreglar: false })).json;
+    check('arreglar: false → «se_arreglaria» con antes → después y sin «arreglado»', dry && !dry.arreglado && dry.se_arreglaria && dry.se_arreglaria.some(f => f.cambios.some(c => c.antes === '1. ¿Cuál es la capital de Francia?' && c.despues === '¿Cuál es la capital de Francia?')) && dry.resumen.arreglado === 0 && dry.resumen.se_arreglaria === dry.se_arreglaria.length, dry && dry.resumen);
+    check('…y el juego sigue igual y no va al registro', (await stmt(0, 0)).statement === '1. ¿Cuál es la capital de Francia?' && !(await api('/claude/status')).data.log.some(l => l.tool === 'revisar_juego'));
+    check('…pero las propuestas ya miran el texto arreglado (no repite la numeración)', !JSON.stringify(dry.proponer).includes('número'), dry.proponer.filter(x => /número/.test(x.que)));
+
+    // Juego en directo: no se arregla, se explica
+    const { io } = require('socket.io-client');
+    const dir = io(B, { query: { gameId: BID }, transports: ['websocket'], forceNew: true, extraHeaders: { cookie } });
+    dir.on('connect', () => dir.emit('director:join')); await wait(700);
+    const liveR = (await call('revisar_juego', { game_id: BID })).json;
+    check('En directo: no arregla, lo dice y enseña qué arreglaría', liveR && !liveR.arreglado && /en directo/.test(liveR.no_arreglado || '') && liveR.se_arreglaria.length > 0, liveR && liveR.no_arreglado);
+    dir.close(); await wait(1500);
+
+    // Arreglar (por defecto)
+    const rv = (await call('revisar_juego', { game_id: BID })).json;
+    check('Arregla lo obvio y lo cuenta (antes → después), con siguiente paso para Claude', rv && rv.arreglado && rv.arreglado.length >= 6 && rv.resumen.arreglado === rv.arreglado.length && /propuestas/.test(rv.siguiente), rv && (rv.no_arreglado || rv.resumen));
+    const q = (await call('ver_juego', { game_id: BID })).json.rounds;
+    check('Numeración fuera en todas («1. ¿Cuál…» → «¿Cuál…»)', q[0].questions.every(x => !/^\d/.test(x.content.statement)) && q[2].questions[0].content.statement === 'Ordena de menor a mayor', q[0].questions.map(x => x.content.statement));
+    check('«, ¿Qué» → «, ¿qué»; minúscula inicial → mayúscula; «:» final fuera', q[0].questions[1].content.statement === 'Botánicamente hablando, ¿qué es un tomate?' && q[2].questions[1].content.statement === 'Ordena estas dos cosas.', [q[0].questions[1].content.statement, q[2].questions[1].content.statement]);
+    check('«?» que faltaba al cerrar, añadido', q[3].questions[0].content.subs[0].text === '¿Cuántos metros cuadrados tiene una fanega?', q[3].questions[0].content.subs[0].text);
+    check('Abierta: «6.440 m²» ahora acepta «6440» y «6.440»', /6\.440/.test(q[3].questions[0].content.subs[0].alts) && /(^|\/ )6440( \/|$)/.test(q[3].questions[0].content.subs[0].alts), q[3].questions[0].content.subs[0].alts);
+    check('Lo arreglado queda en el registro', (await api('/claude/status')).data.log.some(l => l.tool === 'revisar_juego' && l.ok && /arregladas/.test(l.summary) && l.gameName === 'Juego con fallos'));
+    const again = (await call('revisar_juego', { game_id: BID })).json;
+    check('Pasarla otra vez no arregla nada más', again.resumen.arreglado === 0 && !again.arreglado && !again.se_arreglaria, again.resumen);
+
+    const P = (re, nivel) => rv.proponer.find(x => re.test(x.que) && (!nivel || x.nivel === nivel));
+    const W = (re, nivel) => rv.avisar.find(x => re.test(x.que) && (!nivel || x.nivel === nivel));
+    check('Resultado: resumen, proponer, avisar, a_ojo y estructura', rv.resumen && Array.isArray(rv.proponer) && Array.isArray(rv.avisar) && Array.isArray(rv.a_ojo) && rv.estructura);
+    check('Ordenado: primero lo importante', [rv.proponer, rv.avisar].every(l => l.map(x => ({ importante: 0, aviso: 1, estilo: 2 })[x.nivel]).every((v, i, a) => !i || a[i - 1] <= v)));
+    const rep = P(/pregunta repetida/, 'importante');
+    check('Proponer: pregunta repetida, con «borrar_pregunta» de la segunda', rep && /Francia/.test(rep.que) && rep.propuesta.herramienta === 'borrar_pregunta' && rep.propuesta.question_id === q[1].questions[0].id, rep);
+    check('Proponer: muy parecidas («huerto» / «huerta»)', P(/muy parecida/));
+    check('Proponer: opción larga y correcta que destaca, para que Claude la acorte', P(/opciones largas.*versión más corta/) && P(/mucho más larga/));
+    check('Proponer: correcta escrita en el enunciado, no es pregunta, falta «¿»', P(/aparece escrita en el enunciado/) && P(/no es una pregunta/) && P(/falta el «¿» de apertura/), rv.proponer.filter(x => /¿|pregunta \(/.test(x.que)).map(x => x.que));
+    const pos = rv.proponer.find(x => /siempre la A/.test(x.que) && x.round_id === q[0].id);
+    check('Proponer: correcta siempre en la A → nuevo orden calculado (la correcta sigue siendo la misma opción)', pos && pos.propuesta.herramienta === 'editar_pregunta' && pos.propuesta.cambios.length >= 2 && pos.propuesta.cambios.every(c => { const orig = q[0].questions.find(x => x.id === c.question_id).content; return c.content.options[c.content.correct[0]] === orig.options[orig.correct[0]] && c.content.options.length === orig.options.length; }), pos);
+    check('Proponer: correcta en la A en casi todo el juego (sin repetir las de la ronda)', P(/la A en 9 de 9/));
+    check('Proponer: «París» correcta 3 veces', P(/«París» es la respuesta correcta en 3/));
+    const foto = P(/foto vertical \(400×600\)/);
+    check('Proponer: foto vertical → encuadre 16:9 listo para «editar_imagen»; y foto pequeña', foto && foto.propuesta.herramienta === 'editar_imagen' && foto.propuesta.url === vertical && foto.propuesta.operaciones[0].proporcion === '16:9' && P(/foto pequeña/), foto);
+    const tim = P(/distinto «time»/);
+    check('Proponer: rondas con distinto número de preguntas, mismo nombre, y tiempo distinto → pregunta (no hay mayoría)', P(/no tienen las mismas preguntas/) && P(/mismo nombre/) && tim && !tim.propuesta && /pregunta al usuario/.test(tim.que), tim);
+    const empty = P(/no tiene preguntas/);
+    check('Proponer: ronda vacía de imagen fija → pregunta con el logo de la prueba, sin pulsador', empty && empty.propuesta.herramienta === 'crear_preguntas' && empty.propuesta.questions[0].content.image === wide && empty.propuesta.questions[0].content.buzzer_enabled === false, empty);
+    const col = P(/secondaryColor #0822e2/);
+    check('Proponer: color oscuro → el aclarado como propuesta', col && col.propuesta.theme.secondaryColor === '#6b7aee', col);
+    check('Proponer: logo de prueba que falta y respuesta larga sin alternativas', P(/no para .*boom/) && P(/sin otras válidas/));
+    check('Avisar: opciones repetidas, Boom repetido y corto, misma foto, imagen sin respuesta, juego sin logo', W(/opciones repetidas/, 'importante') && W(/elementos repetidos/, 'importante') && W(/solo 2 elementos/) && W(/misma foto/, 'importante') && W(/sin respuesta/) && W(/no tiene logo/), rv.avisar.map(x => x.que));
     const ojoFotos = rv.a_ojo.find(a => a.items && a.items[0] && a.items[0].imagen);
     const ojoBoom = rv.a_ojo.find(a => a.items && a.items[0] && a.items[0].orden_correcto);
     check('a_ojo: las fotos con su respuesta y los Boom con su orden correcto', ojoFotos && ojoFotos.items.length === 2 && ojoFotos.items[1].respuesta === 'Ternero' && ojoBoom && ojoBoom.items[0].orden_correcto.join() === 'Uno,Dos,Dos', rv.a_ojo);
-    check('revisar_juego no cambia nada (no va al registro)', !(await api('/claude/status')).data.log.some(l => l.tool === 'revisar_juego'));
 
+    // Las propuestas calculadas se pueden aplicar tal cual
+    for (const c of pos.propuesta.cambios) await call('editar_pregunta', { question_id: c.question_id, content: c.content });
+    await call(empty.propuesta.herramienta, { round_id: empty.propuesta.round_id, questions: empty.propuesta.questions });
+    await call('editar_juego', { game_id: BID, theme: col.propuesta.theme });
+    const after = (await call('revisar_juego', { game_id: BID })).json;
+    check('Aplicadas las propuestas (orden, ronda vacía, color) → esos avisos desaparecen', !after.proponer.some(x => x.round_id === q[0].id && /siempre la/.test(x.que)) && !after.proponer.some(x => /no tiene preguntas/.test(x.que)) && !after.proponer.some(x => /secondaryColor/.test(x.que)) && !after.estructura.warnings.some(w => /no tiene preguntas/.test(w)), after.proponer.map(x => x.que));
     // ── Juego limpio: no tiene que salir nada
     const good = await call('crear_juego', {
         name: 'Juego limpio',
@@ -157,7 +196,7 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
         ],
     });
     const rg = (await call('revisar_juego', { game_id: good.json.game_id })).json;
-    check('Juego limpio: ni importantes, ni avisos, ni estilo', rg && rg.resumen.importante === 0 && rg.resumen.aviso === 0 && rg.resumen.estilo === 0 && rg.resumen.ready_to_publish === true, rg && rg.revisar);
+    check('Juego limpio: nada que arreglar, proponer ni avisar', rg && rg.resumen.arreglado === 0 && rg.resumen.se_arreglaria === 0 && rg.resumen.proponer === 0 && rg.resumen.avisar === 0 && rg.resumen.ready_to_publish === true, rg && [rg.proponer, rg.avisar, rg.arreglado]);
     check('…pero sí la lista de lo que hay que mirar a ojo', rg.a_ojo.some(a => a.items && a.items[0].imagen === wide) && rg.a_ojo.some(a => /dificultad/.test(a.que)));
 
     // ── La guía cuenta lo aprendido

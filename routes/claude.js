@@ -872,21 +872,49 @@ const TOOLS = [
         run: (a) => checkGame(getGame(a.game_id).id),
     },
     {
-        name: 'revisar_juego', title: 'Revisar el contenido de un juego', readOnly: true,
-        description: 'Revisión a fondo de un juego terminado (úsala siempre antes de dar un juego por acabado, y para revisar uno hecho por otros): lo de «comprobar_juego» más el contenido — preguntas repetidas o muy parecidas, enunciados numerados o mal puntuados, opciones largas o que delatan la correcta, correcta siempre en la misma posición, variantes que faltan en Respuesta abierta, fotos verticales o pequeñas, rondas descompensadas, logos y colores. Cada aviso trae su ronda y pregunta (ids) para corregirlo. «a_ojo» lista lo que tienes que comprobar tú mirando (fotos frente a respuestas, órdenes de Boom, cifras). No cambia nada: cuenta al usuario lo que encuentres y pregunta antes de corregir en un juego que no sea tuyo.',
-        inputSchema: { type: 'object', properties: { game_id: S.id('id del juego') }, required: ['game_id'] },
-        run: (a) => {
-            const id = getGame(a.game_id).id;
-            const estructura = checkGame(id);
-            const r = Review.reviewGame(gameTree(id), { imageDims });
-            const n = (lvl) => r.revisar.filter(x => x.nivel === lvl).length;
-            return {
+        name: 'revisar_juego', title: 'Revisar (y arreglar lo obvio) en un juego',
+        description: 'Revisión a fondo de un juego (úsala siempre antes de dar un juego por acabado, y para revisar uno hecho por otros). Tres niveles: «arreglado» = lo obvio, que ya queda corregido (numeración «1. » en enunciados, espacios dobles, mayúscula tras «, ¿», «:» o «,» al final, «?» que falta, minúscula al empezar, variantes de cifras en Respuesta abierta); «proponer» = cambios razonables que decide el usuario (textos largos: redacta tú la versión corta; correcta siempre en la misma posición, repetidas, fotos verticales, rondas descompensadas, colores…), con «propuesta» lista para aplicar cuando se puede calcular; «avisar» = fallos sin propuesta. Más «a_ojo» (fotos frente a respuestas, órdenes de Boom, cifras) y lo de «comprobar_juego». Con arreglar: false no toca nada y dice qué arreglaría. Cuenta al usuario las tres listas y no apliques propuestas sin su sí.',
+        inputSchema: { type: 'object', properties: { game_id: S.id('id del juego'), arreglar: { type: 'boolean', description: 'true (por defecto): aplica los arreglos obvios. false: solo mira y dice qué arreglaría' } }, required: ['game_id'] },
+        run: (a, ctx) => {
+            const g = getGame(a.game_id);
+            const wantFix = a.arreglar !== false && str(a.arreglar).toLowerCase() !== 'false';
+            const { fixes, tree } = Review.fixGame(gameTree(g.id));
+            let applied = false, notApplied;
+            if (wantFix && fixes.length) {
+                try {
+                    editableGame(g.id);
+                    const up = db.prepare('UPDATE questions SET content = ? WHERE id = ?');
+                    db.transaction(() => fixes.forEach(f => up.run(JSON.stringify(f.content), f.question_id)))();
+                    applied = true;
+                    afterChange(g.id);
+                    ctx.mutated = true;
+                    ctx.log = { gameId: g.id, gameName: g.name, summary: `Revisión: ${fixes.length} preguntas arregladas (${fixes.reduce((n, f) => n + f.cambios.length, 0)} cambios obvios)` };
+                } catch (e) {
+                    if (!(e instanceof ToolError)) throw e;
+                    notApplied = e.message;
+                }
+            }
+            const estructura = checkGame(g.id);
+            const r = Review.reviewGame(tree, { imageDims });
+            const fixList = fixes.map(f => ({ donde: f.donde, round_id: f.round_id, question_id: f.question_id, cambios: f.cambios }));
+            const count = (list, lvl) => list.filter(x => x.nivel === lvl).length;
+            const out = {
                 game: estructura.game,
-                resumen: { importante: n('importante'), aviso: n('aviso'), estilo: n('estilo'), incompletas: estructura.incomplete.length, ready_to_publish: estructura.ready_to_publish },
-                estructura: { incomplete: estructura.incomplete, warnings: estructura.warnings },
-                revisar: r.revisar,
-                a_ojo: r.a_ojo,
+                resumen: {
+                    arreglado: applied ? fixList.length : 0, se_arreglaria: applied ? 0 : fixList.length,
+                    proponer: r.proponer.length, avisar: r.avisar.length,
+                    importante: count(r.proponer, 'importante') + count(r.avisar, 'importante'),
+                    incompletas: estructura.incomplete.length, ready_to_publish: estructura.ready_to_publish,
+                },
             };
+            if (applied) out.arreglado = fixList;
+            else if (fixList.length) { out.se_arreglaria = fixList; if (notApplied) out.no_arreglado = notApplied; }
+            Object.assign(out, {
+                proponer: r.proponer, avisar: r.avisar, a_ojo: r.a_ojo,
+                estructura: { incomplete: estructura.incomplete, warnings: estructura.warnings },
+                siguiente: 'Cuenta al usuario: (1) lo arreglado, antes → después; (2) tus propuestas, ya redactadas (textos cortos, nuevo orden…), para que diga sí o no; (3) los fallos de «avisar» y lo que veas en «a_ojo». Aplica las propuestas solo con su sí y vuelve a pasar «revisar_juego».',
+            });
+            return out;
         },
     },
 ];
@@ -919,7 +947,7 @@ async function callTool(name, args, key, origin) {
     const ctx = { key, origin };
     try {
         const out = await tool.run(isObj(args) ? args : {}, ctx);
-        if (tool.mutates) addLog({ key: key.name, tool: name, ok: true, ...(ctx.log || {}) });
+        if (tool.mutates || ctx.mutated) addLog({ key: key.name, tool: name, ok: true, ...(ctx.log || {}) });
         if (out && Array.isArray(out.content)) return { content: out.content }; // con imágenes
         const text = out && typeof out.text === 'string' && Object.keys(out).length === 1 ? out.text : JSON.stringify(out);
         return { content: [{ type: 'text', text }] };

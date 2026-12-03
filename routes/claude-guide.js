@@ -123,7 +123,12 @@ Concurso en directo para eventos escolares y de grupos: un coordinador dirige de
 1. Pregunta (si no lo sabes): edad o curso, número de equipos, duración aproximada, temática y si hay proyector.
 2. Mira los medios disponibles con «listar_medios» si vas a usar fotos o audios.
 3. Crea todo de golpe con «crear_juego» (rondas y preguntas dentro). Si algo no vale, no se crea nada y te digo qué corregir.
-4. Revisa con «revisar_juego» (incluye «comprobar_juego»): corrige lo tuyo, mira tú lo que te pide en «a_ojo» (fotos frente a respuestas, órdenes de Boom, cifras) y cuenta al usuario qué has hecho, qué has cambiado de sus textos y qué falta o es dudoso.
+4. Revisa con «revisar_juego» (incluye «comprobar_juego»). Arregla sola lo obvio (numeración, signos, espacios, mayúsculas, variantes de cifras) y te devuelve:
+   - «arreglado»: cuéntaselo al usuario, antes → después.
+   - «proponer»: cambios razonables que decide él. Redacta tú la propuesta concreta (el enunciado o la opción más corta, el nuevo orden…; si trae «propuesta», ya está calculada) y pregúntale. Aplícala solo con su sí.
+   - «avisar»: fallos sin propuesta automática: díselos (y propón tú algo si lo ves claro).
+   - «a_ojo»: compruébalo tú mirando (fotos frente a respuestas, órdenes de Boom, cifras) y cuenta lo que encuentres.
+   Si el usuario pide solo revisar sin tocar nada, usa arreglar: false (te dice qué arreglaría).
 5. Los juegos se crean como **borrador**: el usuario los revisa y los publica en el backoffice.
 
 ## Reglas
