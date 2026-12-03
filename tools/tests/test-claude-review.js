@@ -220,7 +220,7 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
     // ── La guía cuenta lo aprendido
     const g = (await call('guia')).text;
     check('Guía: revisar_juego en el flujo, sin sintonías = no poner nada, fotos a 16:9, pruebas fuera de la app, variantes de cifras', /revisar_juego/.test(g) && /Sin sintonías ni música: no pongas nada/.test(g) && /pásalas a 16:9/.test(g) && /fuera de la app/.test(g) && /6440 \/ 6\.440/.test(g));
-    check('Guía: informe para validar (sí / no / corrección) y respetar el texto del original', /Informe para validar \(sí \/ no \/ corrección\)/.test(g) && /Respeta el texto original/.test(g) && /no reescribas para «pulirlo»/.test(g) && /carteles de película/.test(g) && /Copia solo las pruebas que te piden/.test(g));
+    check('Guía: informe para validar (sí / no / corrección) y respetar el texto del original', /Informe para validar \(sí \/ no \/ corrección\)/.test(g) && /Respeta el texto original/.test(g) && /no reescribas para «pulirlo»/.test(g) && /carteles de película/.test(g) && /Copia solo las pruebas que te piden/.test(g) && /no los cambies: proponlos en el informe/.test(g) && /pruebas personalizadas del cliente/.test(g));
     const init = await (await fetch(B + '/mcp/' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'initialize', params: {} }) })).json();
     check('Las instrucciones al conectar piden revisar con revisar_juego', /revisar_juego/.test(init.result.instructions));
 

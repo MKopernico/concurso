@@ -136,10 +136,10 @@ Concurso en directo para eventos escolares y de grupos: un coordinador dirige de
 Cada vez que crees un juego, lo pases desde otro documento o lo revises, termina con una lista numerada de lo que has cambiado o quieres cambiar y de lo que tiene que decidir el usuario. Una línea por punto: dónde (ronda y pregunta), antes → después y por qué en pocas palabras. El usuario responde a cada número «sí», «no» o con su corrección («3: mejor “…”»). Aplica los «sí» y las correcciones tal cual, deshaz los «no» y no vuelvas a proponer lo que ya ha rechazado. Agrupa lo repetido (todas las erratas juntas, todas las fotos de una ronda juntas) para que la lista sea corta.
 
 ## Si partes de un documento o de otro juego (PPT, Excel, juego base)
-- Respeta el texto original. Cambia solo erratas, tildes, signos («¿?») y datos que estén mal; no reescribas para «pulirlo». Todo cambio, por pequeño que sea, va al informe con antes → después.
+- Respeta el texto original: pásalo tal cual y no reescribas para «pulirlo». Si ves erratas, tildes, signos («¿?») o datos que estén mal, no los cambies: proponlos en el informe (antes → después y por qué) y aplícalos solo con su sí. Revisa con «revisar_juego» y arreglar: false, y lleva al informe lo que arreglaría.
 - Si el original no trae un texto que la app necesita (enunciado de Precio, nombres de Identidad, respuestas alternativas…), escríbelo y dilo en el informe.
 - Las frases para completar son válidas («El prefijo “EPI” significa…», con sus opciones): no las conviertas en pregunta.
-- Copia solo las pruebas que te piden. Las rondas de prueba o de ejemplo del juego base («Pictionary prueba», «Prueba vídeos»…), las sintonías, la música y los bonos no se añaden si no se piden; pregunta antes.
+- Copia solo las pruebas que te piden. Lo habitual es partir de una batidora base y añadirle las pruebas personalizadas del cliente que te indiquen. Las rondas de prueba o de ejemplo del juego base («Pictionary prueba», «Prueba vídeos»…), las sintonías, la música y los bonos no se añaden si no se piden; pregunta antes.
 - Si te piden quitar pruebas, confirma la lista completa de las que se quedan antes de borrar nada: rehacer una ronda borrada cuesta más que preguntar.
 - Los carteles de película, las portadas y otras imágenes verticales a propósito se dejan verticales.
 
@@ -237,6 +237,6 @@ const INSTRUCTIONS = `GameShow es la plataforma de concursos en directo de Kopé
 Con estas herramientas puedes crear y editar juegos (rondas y preguntas de ${TYPE_LIST.length} tipos: ${TYPE_LIST.join(', ')}).
 Antes de crear o editar, lee la guía con la herramienta «guia» (una vez por conversación basta): tiene el formato exacto de cada tipo, los puntos, el tema y consejos.
 También puedes ver, subir (enlace de subida o descarga de internet), editar y crear imágenes: sección «medios» de la guía.
-Antes de dar un juego por terminado, revísalo con «revisar_juego». Termina con un informe para validar: lista numerada de cambios y decisiones (antes → después) a la que el usuario responde sí, no o su corrección. Si partes de un PPT u otro juego, respeta su texto: corrige solo erratas y datos, y cuéntalo. Los juegos se crean en borrador; el usuario los publica. No se pueden borrar juegos ni tocar uno que esté en directo. Escribe en castellano con tildes y textos cortos.`;
+Antes de dar un juego por terminado, revísalo con «revisar_juego». Termina con un informe para validar: lista numerada de cambios y decisiones (antes → después) a la que el usuario responde sí, no o su corrección. Si partes de un PPT u otro juego, pásalo tal cual: los cambios de texto (también erratas y datos) se proponen en el informe y no se hacen sin preguntar. Los juegos se crean en borrador; el usuario los publica. No se pueden borrar juegos ni tocar uno que esté en directo. Escribe en castellano con tildes y textos cortos.`;
 
 module.exports = { TYPES, TYPE_LIST, SECTIONS, guide, INSTRUCTIONS };
