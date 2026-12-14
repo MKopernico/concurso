@@ -120,6 +120,7 @@ Concurso en directo para eventos escolares y de grupos: un coordinador dirige de
 - Puntos por defecto: 500 por pregunta (ver sección «puntos»).
 
 ## Flujo recomendado para encargar un juego
+0. Si vas a trabajar sobre un juego que ya existe (o duplicas uno), lee antes «ver_validacion»: lo que el usuario ya aprobó o rechazó en él no se vuelve a proponer.
 1. Pregunta (si no lo sabes): edad o curso, número de equipos, duración aproximada, temática y si hay proyector.
 2. Mira los medios disponibles con «listar_medios» si vas a usar fotos o audios.
 3. Crea todo de golpe con «crear_juego» (rondas y preguntas dentro). Si algo no vale, no se crea nada y te digo qué corregir.
@@ -129,11 +130,17 @@ Concurso en directo para eventos escolares y de grupos: un coordinador dirige de
    - «avisar»: fallos sin propuesta automática: díselos (y propón tú algo si lo ves claro).
    - «a_ojo»: compruébalo tú mirando (fotos frente a respuestas, órdenes de Boom, cifras) y cuenta lo que encuentres.
    Si el usuario pide solo revisar sin tocar nada, usa arreglar: false (te dice qué arreglaría).
-5. Entrega un **informe para validar** (ver abajo) y aplica solo lo que el usuario apruebe.
+5. Deja un **informe para validar** con «informe_validacion» (ver abajo) y aplica solo lo que el usuario apruebe.
 6. Los juegos se crean como **borrador**: el usuario los revisa y los publica en el backoffice.
 
 ## Informe para validar (sí / no / corrección)
-Cada vez que crees un juego, lo pases desde otro documento o lo revises, termina con una lista numerada de lo que has cambiado o quieres cambiar y de lo que tiene que decidir el usuario. Una línea por punto: dónde (ronda y pregunta), antes → después y por qué en pocas palabras. El usuario responde a cada número «sí», «no» o con su corrección («3: mejor “…”»). Aplica los «sí» y las correcciones tal cual, deshaz los «no» y no vuelvas a proponer lo que ya ha rechazado. Agrupa lo repetido (todas las erratas juntas, todas las fotos de una ronda juntas) para que la lista sea corta.
+Cada vez que crees un juego, lo pases desde otro documento o lo revises, termina con un informe de lo que has cambiado o quieres cambiar y de lo que tiene que decidir el usuario:
+- Déjalo con «informe_validacion»: un punto por cambio o decisión, con dónde (ronda y pregunta), cambio (antes → después) y motivo en pocas palabras. Agrupa lo repetido (todas las erratas juntas, todas las fotos de una ronda juntas) para que sea corto. Si de un punto sale un criterio general, ponlo en «regla» (el usuario puede marcarlo «Aplicar siempre»).
+- Dile al usuario que en el backoffice el juego tiene la etiqueta «N por validar»: ahí responde Sí, No o Corrección a cada punto. Mientras tanto no apliques lo propuesto.
+- Cuando te avise, lee las respuestas con «ver_validacion»: aplica los «sí» y las correcciones tal cual (la nota dice cómo), deshaz los «no» (o no los hagas), cierra el informe con «aplicado» y cuéntale qué has hecho.
+- No vuelvas a proponer lo que ya rechazó: está en el historial del juego (también en el del juego del que se copió).
+- Si la herramienta no está disponible, haz lo mismo con una lista numerada en el chat: el usuario responde «3 sí», «4 no», «5: mejor “…”».
+- Los **criterios de la casa** (al final de esta guía, si hay) los ha marcado el usuario para todos los juegos: síguelos siempre.
 
 ## Si partes de un documento o de otro juego (PPT, Excel, juego base)
 - Respeta el texto original: pásalo tal cual y no reescribas para «pulirlo». Si ves erratas, tildes, signos («¿?») o datos que estén mal, no los cambies: proponlos en el informe (antes → después y por qué) y aplícalos solo con su sí. Revisa con «revisar_juego» y arreglar: false, y lleva al informe lo que arreglaría.
@@ -237,6 +244,6 @@ const INSTRUCTIONS = `GameShow es la plataforma de concursos en directo de Kopé
 Con estas herramientas puedes crear y editar juegos (rondas y preguntas de ${TYPE_LIST.length} tipos: ${TYPE_LIST.join(', ')}).
 Antes de crear o editar, lee la guía con la herramienta «guia» (una vez por conversación basta): tiene el formato exacto de cada tipo, los puntos, el tema y consejos.
 También puedes ver, subir (enlace de subida o descarga de internet), editar y crear imágenes: sección «medios» de la guía.
-Antes de dar un juego por terminado, revísalo con «revisar_juego». Termina con un informe para validar: lista numerada de cambios y decisiones (antes → después) a la que el usuario responde sí, no o su corrección. Si partes de un PPT u otro juego, pásalo tal cual: los cambios de texto (también erratas y datos) se proponen en el informe y no se hacen sin preguntar. Los juegos se crean en borrador; el usuario los publica. No se pueden borrar juegos ni tocar uno que esté en directo. Escribe en castellano con tildes y textos cortos.`;
+Antes de dar un juego por terminado, revísalo con «revisar_juego». Termina dejando un informe para validar con «informe_validacion» (cada cambio o decisión, antes → después): el usuario responde sí, no o su corrección en el backoffice y tú lo lees con «ver_validacion». Antes de trabajar en un juego que ya existe, mira «ver_validacion» para no proponer lo ya rechazado, y sigue los criterios de la casa de la guía. Si partes de un PPT u otro juego, pásalo tal cual: los cambios de texto (también erratas y datos) se proponen en el informe y no se hacen sin preguntar. Los juegos se crean en borrador; el usuario los publica. No se pueden borrar juegos ni tocar uno que esté en directo. Escribe en castellano con tildes y textos cortos.`;
 
 module.exports = { TYPES, TYPE_LIST, SECTIONS, guide, INSTRUCTIONS };

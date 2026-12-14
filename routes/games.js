@@ -10,6 +10,7 @@ const QuestionValidation = require('../public/shared/question-validation.js');
 const Cifras = require('../public/shared/cifras.js');
 const Letras = require('../public/shared/letras.js');
 const LetrasDict = require('../letras-dict.js');
+const ClaudeReports = require('./claude-reports');
 
 const router = express.Router();
 
@@ -89,7 +90,12 @@ function loadGameTree(gameId) {
 
 router.get('/games', (req, res) => {
     const rows = db.prepare('SELECT id, name, date, status, note, theme, access_code, created_at, created_by FROM games ORDER BY created_at DESC').all();
-    rows.forEach(r => { r.theme = parseJsonField(r.theme, null); });
+    // Informes de Claude por validar (etiqueta «N por validar» / «Validado» en la lista)
+    const pend = ClaudeReports.pendingByGame();
+    rows.forEach(r => {
+        r.theme = parseJsonField(r.theme, null);
+        if (pend[r.id]) { r.claude_pending = pend[r.id].pending; r.claude_answered = pend[r.id].answered; }
+    });
     res.json(rows);
 });
 
@@ -202,6 +208,7 @@ router.post('/games/:id/duplicate', (req, res) => {
                 insertQ.run(newId('q'), newRoundId, q.sort_order, q.content, q.media_url, q.config);
             }
         }
+        ClaudeReports.copyHistory(sourceId, newGameId); // lo validado con Claude sigue valiendo en la copia
     })();
 
     res.status(201).json(loadGameTree(newGameId));

@@ -203,6 +203,30 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
 .cl-log-row.bad .cl-what { color: #fca5a5; }
 .cl-off { padding: 12px; border-radius: 8px; background: var(--surface2); font-size: 13px; }
 .badge-claude { font-size: 11px; padding: 2px 7px; border-radius: 4px; background: rgba(217,119,87,.18); color: #f0a487; font-weight: 600; white-space: nowrap; }
+/* Informe para validar de Claude: etiqueta en el juego solo si hay algo pendiente */
+.badge-validar { font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(250,204,21,.45); background: rgba(250,204,21,.14); color: #fde68a; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.badge-validar.done { border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.14); color: #86efac; }
+.vl-rep { margin-top: 14px; }
+.vl-rep h3 { font-size: 15px; margin: 0; }
+.vl-rep .vl-sub { font-size: 12px; color: var(--text2); margin: 2px 0 4px; }
+.vl-it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.vl-it .vl-n { color: var(--accent); font-weight: 700; margin-right: 6px; }
+.vl-it .vl-what { color: var(--text2); font-size: 13px; margin-top: 2px; }
+.vl-btns { display: flex; gap: 4px; align-items: flex-start; }
+.vl-btns button { font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
+.vl-it[data-v="si"] button[data-v="si"] { background: var(--success); border-color: var(--success); color: #04210f; }
+.vl-it[data-v="no"] button[data-v="no"] { background: var(--danger); border-color: var(--danger); color: #fff; }
+.vl-it[data-v="correccion"] button[data-v="correccion"] { background: var(--gold); border-color: var(--gold); color: #2a2000; }
+.vl-it [hidden] { display: none !important; }
+.vl-extra { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.vl-extra textarea, .vl-extra input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+.vl-extra textarea { min-height: 52px; resize: vertical; }
+.vl-always { font-size: 13px; font-weight: 400; color: var(--text2); text-transform: none; letter-spacing: 0; display: flex; gap: 8px; align-items: center; margin: 0; cursor: pointer; }
+.vl-always input { width: auto; margin: 0; padding: 0; accent-color: var(--accent); }
+.vl-count { font-size: 13px; color: var(--text2); margin-right: auto; align-self: center; }
+.crit-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
+.crit-row span { flex: 1; }
+.crit-row small { display: block; color: var(--text2); font-size: 11px; }
 .sp-intro { font-size: 13px; color: var(--text2); line-height: 1.5; margin: -8px 0 12px; }
 .sp-status { font-size: 14px; padding: 10px 12px; border-radius: 8px; background: var(--surface2); margin-bottom: 10px; line-height: 1.45; }
 .sp-status.ok { border: 1px solid rgba(34,197,94,.5); }
@@ -381,6 +405,11 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
                     </ul>
                     <b>Seguridad.</b> Quien tenga la dirección puede crear y editar juegos (nunca borrar juegos, publicarlos ni tocar uno que esté en directo). Si se comparte por error, anula la clave aquí: deja de funcionar al momento.
                 </details>
+                <details class="cl-steps" id="cl-crit-box">
+                    <summary>Criterios de la casa (<span id="cl-crit-n">0</span>)</summary>
+                    <p style="margin:4px 0 6px; color:var(--text2)">Lo que marcaste con «Aplicar siempre» al validar un informe de Claude. Cualquier Claude conectado los sigue en todos los juegos. Si uno deja de valer, bórralo.</p>
+                    <div id="cl-crit"></div>
+                </details>
                 <details class="cl-steps">
                     <summary>Registro de lo que ha hecho Claude</summary>
                     <div id="cl-log" class="cl-log"></div>
@@ -433,6 +462,21 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
 
         <div class="modal-footer">
             <button type="button" class="btn-ghost" onclick="closeModal('modal-config-overlay')">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ MODAL: Validar cambios de Claude ============ -->
+<div id="modal-validar-overlay" class="modal-overlay">
+    <div class="modal" style="max-width:720px;">
+        <h2>&#129302; Validar cambios de Claude</h2>
+        <p style="margin:2px 0 0; color:var(--text2); font-size:13px;" id="vl-game"></p>
+        <p style="margin:8px 0 0; font-size:13px;">Responde a cada punto con <b>Sí</b>, <b>No</b> o <b>Corrección</b> (y escribe cómo lo quieres). Puedes guardar a medias y seguir luego. Al terminar, dile a Claude «ya lo he validado».</p>
+        <div id="vl-list"></div>
+        <div class="modal-footer">
+            <span class="vl-count" id="vl-count"></span>
+            <button type="button" class="btn-ghost" onclick="closeModal('modal-validar-overlay')">Cerrar</button>
+            <button type="button" class="btn-primary" id="vl-save">Guardar respuestas</button>
         </div>
     </div>
 </div>
@@ -965,13 +1009,119 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-cf
 function openPasswordModal() { return openConfig('password'); }
 
 // ── Claude: claves del conector (la clave solo se ve al crearla) y registro ──
-const CL_TOOLS = { crear_juego: 'Crear juego', editar_juego: 'Editar juego', duplicar_juego: 'Duplicar juego', crear_ronda: 'Crear ronda', editar_ronda: 'Editar ronda', borrar_ronda: 'Borrar ronda', ordenar_rondas: 'Ordenar rondas', crear_preguntas: 'Crear preguntas', editar_pregunta: 'Editar pregunta', borrar_pregunta: 'Borrar pregunta', ordenar_preguntas: 'Ordenar preguntas', enlace_subida: 'Enlace de subida', subida: 'Archivos subidos', descargar_medio: 'Descargar archivo', editar_imagen: 'Editar imagen', crear_grafico: 'Crear gráfico' };
+const CL_TOOLS = { crear_juego: 'Crear juego', editar_juego: 'Editar juego', duplicar_juego: 'Duplicar juego', crear_ronda: 'Crear ronda', editar_ronda: 'Editar ronda', borrar_ronda: 'Borrar ronda', ordenar_rondas: 'Ordenar rondas', crear_preguntas: 'Crear preguntas', editar_pregunta: 'Editar pregunta', borrar_pregunta: 'Borrar pregunta', ordenar_preguntas: 'Ordenar preguntas', enlace_subida: 'Enlace de subida', subida: 'Archivos subidos', descargar_medio: 'Descargar archivo', editar_imagen: 'Editar imagen', crear_grafico: 'Crear gráfico', informe_validacion: 'Informe para validar', ver_validacion: 'Cerrar informe' };
+// ─── Informe para validar de Claude ───
+// Etiqueta solo si hay algo: «N por validar» (amarilla) o «Validado» (verde: Claude aún no lo ha aplicado)
+function validarBadge(gameId, pending, answered) {
+    if (pending) return '<button type="button" class="badge-validar" data-validar="' + esc(gameId) + '" title="Claude ha dejado cambios para que los valides">' + pending + ' por validar</button>';
+    if (answered) return '<button type="button" class="badge-validar done" data-validar="' + esc(gameId) + '" title="Validado: falta que Claude lo aplique (díselo). Puedes cambiar tus respuestas">Validado</button>';
+    return '';
+}
+async function refreshGameValidar(gameId) {
+    const el = document.getElementById('gd-validar');
+    if (!el) return;
+    try {
+        const d = await api('/claude/reports/' + encodeURIComponent(gameId));
+        const pending = d.reports.filter(r => r.status === 'pending').reduce((n, r) => n + r.items.filter(i => !i.respuesta).length, 0);
+        const answered = d.reports.filter(r => r.status === 'answered').length;
+        if (currentGame && currentGame.id === gameId) el.innerHTML = validarBadge(gameId, pending, answered);
+    } catch (e) { /* sin informes o sin conexión: no se enseña nada */ }
+}
+let VL = null; // { gameId, reports }
+async function openValidar(gameId) {
+    let d;
+    try { d = await api('/claude/reports/' + encodeURIComponent(gameId)); } catch (e) { toast('Error: ' + e.message); return; }
+    if (!d.reports.length) { toast('No hay nada pendiente de validar'); loadGames(); return; }
+    const g = (games || []).find(x => x.id === gameId) || currentGame || { name: '' };
+    VL = { gameId, reports: d.reports };
+    document.getElementById('vl-game').textContent = '«' + (g.name || '') + '»';
+    const when = (iso) => { try { return new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+    document.getElementById('vl-list').innerHTML = d.reports.map(r => '<div class="vl-rep" data-rep="' + esc(r.id) + '"><h3>' + esc(r.title) + '</h3><div class="vl-sub">' + when(r.created_at) + (r.created_by ? ' · ' + esc(r.created_by) : '') + '</div>'
+        + r.items.map(i => '<div class="vl-it" data-n="' + i.n + '" data-v="' + esc(i.respuesta || '') + '">'
+            + '<div><span class="vl-n">' + i.n + '</span>' + (i.donde ? '<b>' + esc(i.donde) + '</b>' : '') + '<div class="vl-what">' + esc(i.cambio) + (i.motivo ? ' <i>(' + esc(i.motivo) + ')</i>' : '') + '</div></div>'
+            + '<div class="vl-btns"><button type="button" data-v="si">Sí</button><button type="button" data-v="no">No</button><button type="button" data-v="correccion">Corrección</button></div>'
+            + '<div class="vl-extra"' + (i.respuesta ? '' : ' hidden') + '>'
+            + '<textarea class="vl-note" placeholder="¿Cómo lo quieres?"' + (i.respuesta === 'correccion' ? '' : ' hidden') + '>' + esc(i.nota || '') + '</textarea>'
+            + '<label class="vl-always"><input type="checkbox" class="vl-siempre"' + (i.siempre ? ' checked' : '') + '> Aplicar siempre (criterio para todos los juegos)</label>'
+            + '<input type="text" class="vl-crit" maxlength="300" placeholder="El criterio, en una frase" data-regla="' + esc(i.regla || '') + '" value="' + esc(i.criterio || '') + '"' + (i.siempre ? '' : ' hidden') + '>'
+            + '</div></div>').join('') + '</div>').join('');
+    vlCount();
+    openModal('modal-validar-overlay');
+}
+function vlCount() {
+    const all = [...document.querySelectorAll('#vl-list .vl-it')];
+    const done = all.filter(el => el.dataset.v).length;
+    document.getElementById('vl-count').textContent = done + ' de ' + all.length + ' respondidos';
+}
+document.getElementById('vl-list').addEventListener('click', (e) => {
+    const b = e.target.closest('.vl-btns button');
+    if (!b) return;
+    const it = b.closest('.vl-it');
+    it.dataset.v = it.dataset.v === b.dataset.v ? '' : b.dataset.v; // segundo toque: desmarca
+    const extra = it.querySelector('.vl-extra');
+    extra.hidden = !it.dataset.v;
+    const note = it.querySelector('.vl-note');
+    note.hidden = it.dataset.v !== 'correccion';
+    if (it.dataset.v === 'correccion') note.focus();
+    vlCount();
+});
+document.getElementById('vl-list').addEventListener('change', (e) => {
+    if (!e.target.classList.contains('vl-siempre')) return;
+    const it = e.target.closest('.vl-it');
+    const crit = it.querySelector('.vl-crit');
+    crit.hidden = !e.target.checked;
+    // Propuesta de texto: la regla de Claude si dijo que sí, su nota si corrige; con un «no», lo escribe él
+    if (e.target.checked && !crit.value.trim()) crit.value = it.dataset.v === 'si' ? crit.dataset.regla : it.dataset.v === 'correccion' ? it.querySelector('.vl-note').value.trim() : '';
+    if (e.target.checked) crit.focus();
+});
+document.getElementById('vl-save').addEventListener('click', async () => {
+    if (!VL) return;
+    for (const it of document.querySelectorAll('#vl-list .vl-it')) {
+        if (it.dataset.v === 'correccion' && !it.querySelector('.vl-note').value.trim()) { toast('Punto ' + it.dataset.n + ': escribe cómo lo quieres'); it.querySelector('.vl-note').focus(); return; }
+        if (it.dataset.v && it.querySelector('.vl-siempre').checked && !it.querySelector('.vl-crit').value.trim()) { toast('Punto ' + it.dataset.n + ': escribe el criterio'); it.querySelector('.vl-crit').focus(); return; }
+    }
+    try {
+        let left = 0;
+        for (const rep of document.querySelectorAll('#vl-list .vl-rep')) {
+            const answers = [...rep.querySelectorAll('.vl-it')].map(it => ({
+                n: Number(it.dataset.n), respuesta: it.dataset.v || null, nota: it.querySelector('.vl-note').value,
+                siempre: !!it.dataset.v && it.querySelector('.vl-siempre').checked, criterio: it.querySelector('.vl-crit').value,
+            }));
+            const r = await api('/claude/reports/' + encodeURIComponent(rep.dataset.rep), { method: 'PUT', body: { answers } });
+            left += r.items.filter(i => !i.respuesta).length;
+        }
+        closeModal('modal-validar-overlay');
+        toast(left ? 'Guardado. ' + (left === 1 ? 'Queda 1' : 'Quedan ' + left) + ' por responder' : 'Validado. Dile a Claude «ya lo he validado»');
+        if (currentGame && currentGame.id === VL.gameId) refreshGameValidar(VL.gameId); else loadGames();
+    } catch (e) { toast('Error: ' + e.message); }
+});
+// Las etiquetas de la lista y de la cabecera del juego abren la ventana
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-validar]');
+    if (b) { e.stopPropagation(); openValidar(b.dataset.validar); }
+});
+async function refreshCriteria() {
+    let d;
+    try { d = await api('/claude/criteria'); } catch (e) { return; }
+    document.getElementById('cl-crit-n').textContent = d.criteria.length;
+    document.getElementById('cl-crit').innerHTML = d.criteria.length ? d.criteria.map(c => '<div class="crit-row"><span>' + esc(c.text) + (c.game ? '<small>De «' + esc(c.game) + '»</small>' : '') + '</span>'
+        + '<button type="button" class="btn-ghost btn-sm" data-crit-del="' + esc(c.id) + '">Borrar</button></div>').join('')
+        : '<p style="margin:0; color:var(--text2)">Todavía ninguno.</p>';
+}
+document.getElementById('cl-crit').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-crit-del]');
+    if (!b) return;
+    try { await api('/claude/criteria/' + encodeURIComponent(b.dataset.critDel), { method: 'DELETE' }); refreshCriteria(); toast('Criterio borrado'); }
+    catch (err) { toast('Error: ' + err.message); }
+});
+
 async function refreshClaude() {
     let d;
     try { d = await api('/claude/status'); } catch (e) { document.getElementById('cl-keys').innerHTML = '<p style="margin:0">' + esc(e.message) + '</p>'; return; }
     document.getElementById('cl-off').style.display = d.enabled ? 'none' : '';
     document.getElementById('cl-on').style.display = d.enabled ? '' : 'none';
     if (!d.enabled) return;
+    refreshCriteria();
     const when = (ms) => ms ? new Date(ms).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'nunca';
     document.getElementById('cl-keys').innerHTML = d.keys.length ? d.keys.map(k => '<div class="deck-key"><div class="dk-t"><b>' + esc(k.name) + '</b><small>Creada el ' + when(k.createdAt) + ' · '
         + (k.lastUsed ? 'último uso: ' + when(k.lastUsed) + ' (' + k.calls + ' peticiones)' : 'sin usar todavía') + '</small></div>'
@@ -1266,6 +1416,7 @@ function renderGames() {
             <div class="card-header">
                 <span class="card-title" onclick="loadGame('${g.id}')">${esc(g.name)}</span>
                 ${g.created_by === 'claude' ? '<span class="badge-claude" title="Creado con Claude">🤖 Claude</span>' : ''}
+                ${validarBadge(g.id, g.claude_pending, g.claude_answered)}
                 ${statusBadge(g.status)}
                 <div class="card-actions">
                     ${g.status === 'published' ? `<button class="btn-success btn-sm" onclick="startSession('${g.id}')" title="Abrir el coordinador (crea la partida o continúa la que está en marcha)">▶ Jugar</button>` : ''}
@@ -1477,6 +1628,7 @@ function renderGameDetail() {
                 <div class="card-meta">
                     ${statusBadge(g.status)}
                     ${g.created_by === 'claude' ? '<span class="badge-claude" title="Creado con Claude">🤖 Creado con Claude</span>' : ''}
+                    <span id="gd-validar"></span>
                     ${g.date ? `<span>📅 ${g.date}</span>` : ''}
                     ${g.access_code ? `<span>🔑 ${g.access_code}</span>` : ''}
                     <span>${g.rounds.length} rondas · ${g.rounds.reduce((s,r)=>s+(r.questions||[]).length,0)} preguntas</span>
@@ -1487,6 +1639,7 @@ function renderGameDetail() {
     `;
     document.getElementById('btnStartSession').style.display = g.status === 'published' ? '' : 'none';
     renderRounds();
+    refreshGameValidar(g.id);
 }
 
 let roundSelectMode = false;

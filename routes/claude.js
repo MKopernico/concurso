@@ -29,6 +29,7 @@ const LetrasDict = require('../letras-dict.js');
 const Guide = require('./claude-guide');
 const Media = require('./claude-media');
 const Review = require('./claude-review');
+const Reports = require('./claude-reports');
 
 const ENABLED = process.env.GAMESHOW_KIT !== '1';
 const SERVER_VERSION = '1.0.0';
@@ -590,7 +591,8 @@ const TOOLS = [
         name: 'guia', title: 'Guía de GameShow', readOnly: true,
         description: 'Guía de GameShow: estructura de un juego, formato exacto de cada tipo de prueba, puntos, tema y consejos. Léela antes de crear o editar. Sin «seccion» la devuelve entera.',
         inputSchema: { type: 'object', properties: { seccion: { type: 'string', description: `Opcional: ${Guide.SECTIONS.join(', ')} o un tipo (${ROUND_TYPES.join(', ')})` } } },
-        run: (a) => ({ text: Guide.guide(a.seccion) }),
+        // Los criterios de la casa (marcados por el usuario al validar) van con la guía general y la completa
+        run: (a) => ({ text: Guide.guide(a.seccion) + (!a.seccion || str(a.seccion).toLowerCase() === 'general' ? Reports.criteriaText() : '') }),
     },
     {
         name: 'listar_juegos', title: 'Listar juegos', readOnly: true,
@@ -675,6 +677,7 @@ const TOOLS = [
                         insQ().run(newId('q'), rid, q.sort_order, q.content, q.media_url, q.config);
                     }
                 }
+                Reports.copyHistory(src.id, gameId); // lo ya validado en el original sigue valiendo en la copia
             })();
             ctx.log = { gameId, gameName: name, summary: `Copia de «${src.name}»` };
             return { ok: true, game_id: gameId, name, status: 'draft', ...counts(gameId) };
@@ -920,6 +923,8 @@ const TOOLS = [
 ];
 // Medios: subir, ver, editar y gráficos (routes/claude-media.js)
 TOOLS.push(...Media.TOOLS);
+// Informe para validar y criterios de la casa (routes/claude-reports.js)
+TOOLS.push(...Reports.makeTools({ getGame, ToolError }));
 Media.setLogger(addLog);
 const TOOL_MAP = new Map(TOOLS.map(t => [t.name, t]));
 
@@ -1080,5 +1085,8 @@ router.delete('/claude/keys/:id', (req, res) => {
     callWindow.delete(req.params.id);
     res.json({ ok: true });
 });
+
+// Ventana de validar y criterios de la casa (backoffice, con sesión)
+router.use(Reports.router);
 
 module.exports = { router, mcpRouter, TOOLS, prepareContent, ENABLED };

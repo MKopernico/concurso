@@ -59,6 +59,22 @@ CREATE TABLE IF NOT EXISTS teams (
 CREATE INDEX IF NOT EXISTS idx_teams_session ON teams(session_id);
 CREATE INDEX IF NOT EXISTS idx_teams_device  ON teams(device_id);
 
+-- Informes para validar que deja Claude (routes/claude-reports.js): items = JSON con los puntos y las respuestas
+CREATE TABLE IF NOT EXISTS claude_reports (
+  id             TEXT PRIMARY KEY,
+  game_id        TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  title          TEXT,
+  status         TEXT NOT NULL DEFAULT 'pending',   -- pending | answered | applied
+  items          TEXT NOT NULL,
+  created_by     TEXT,                              -- nombre de la clave de Claude
+  created_at     TEXT NOT NULL,
+  answered_at    TEXT,
+  applied_at     TEXT,
+  inherited_from TEXT                               -- nombre del juego del que se copió (al duplicar)
+);
+
+CREATE INDEX IF NOT EXISTS idx_claude_reports_game ON claude_reports(game_id, status);
+
 -- Ajustes clave/valor (auth: hash de la contraseña general, secreto de firma, época de sesiones)
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
