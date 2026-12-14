@@ -183,6 +183,7 @@
       <a class="sub" href="#s2-valid">Validación e incompletas</a>
       <a class="sub" href="#s2-punt">Puntuación</a>
       <a class="sub" href="#s2-zip">Exportar e importar un juego</a>
+      <a class="sub" href="#s2-claude">Juegos con Claude</a>
       <a class="num" href="#s3"><span class="n">03</span>Dirigir en directo</a>
       <a class="sub" href="#s3-protecciones">Protecciones y atajos</a>
       <a class="sub" href="#s3-bonos">Bonos y premios</a>
@@ -246,7 +247,7 @@
         <figure class="shot"><a href="img/39-portada.webp" target="_blank" rel="noopener"><img src="img/39-portada.webp" alt="Portada tras entrar" loading="lazy"></a><figcaption>Tras entrar: coordinador y backoffice.</figcaption></figure>
       </div>
       <ul>
-        <li><strong>Cambiar la contraseña:</strong> en el backoffice, botón <strong>🔑 Contraseña</strong>. Al cambiarla se cierra la sesión en el resto de dispositivos, incluidos los coordinadores abiertos.</li>
+        <li><strong>Cambiar la contraseña:</strong> en el backoffice, <strong>⚙ Configuración › 🔑 Contraseña</strong>. Al cambiarla se cierra la sesión en el resto de dispositivos, incluidos los coordinadores abiertos.</li>
         <li><strong>Si se olvida:</strong> la contraseña configurada en el servidor funciona siempre como <strong>llave maestra</strong> (en Render, variable <code>ADMIN_PASSWORD</code>; en el kit sin internet, archivo <code>datos\ajustes.env</code>). Entras con ella y pones una nueva.</li>
         <li><strong>Salir:</strong> botón <strong>Salir</strong> en el backoffice y en el coordinador.</li>
       </ul>
@@ -496,6 +497,60 @@
       <div class="note"><span class="tag">Biblioteca de medios</span>Si intentas borrar un archivo que usa algún juego (o la música por defecto), el backoffice te dice cuál y te pide confirmación.</div>
       <div class="note"><span class="tag">Fotos al subir</span>No hace falta preparar las fotos: al subirlas, el propio navegador las reduce (lado mayor de 1920 px como mucho) y las comprime, y te avisa, por ejemplo «Foto reducida: 2,7 MB → 380 KB». Así los iPads cargan el juego antes. Los logos con fondo transparente conservan la transparencia; los SVG, los GIF animados y las fotos que ya son ligeras se suben tal cual. También se reduce la foto de equipo que se hace con el iPad.</div>
       <div class="note"><span class="tag">Fotos ya subidas</span>Las fotos que se subieron antes de esto pueden pesar varios MB. En la <strong>Biblioteca de medios</strong>, el botón <strong>«🗜 Reducir fotos pesadas»</strong> solo aparece si algún juego usa fotos que pesan más de 500 KB o pasan de 1920 px (el número entre paréntesis dice cuántas hay). Las analiza y te enseña cuánto se ahorra antes de cambiar nada. Al confirmar, las reduce: los juegos se actualizan solos y los iPads descargan la versión nueva en la siguiente precarga. Hazlo con las partidas paradas. Se guarda una copia de cada original: si algo no te gusta, <strong>«↩ Recuperar originales»</strong> lo deja todo como estaba.</div>
+
+      <div id="s2-claude"></div>
+      <h3>Crear y revisar juegos con Claude</h3>
+      <p><strong>Claude</strong> (el asistente de inteligencia artificial, en claude.ai, en la app de escritorio o en Claude Code) puede montar, pasar y revisar juegos por ti: se lo pides con tus palabras y lo hace dentro de GameShow. Lo que crea sale en <strong>borrador</strong> y marcado con <strong>🤖 Claude</strong>; tú lo validas, lo repasas y lo publicas. Hace falta internet: en el kit offline no está.</p>
+
+      <h4>1. Conectar tu cuenta de Claude (una vez)</h4>
+      <p>Cada persona conecta <strong>su propia cuenta con su propia clave</strong>: así se sabe quién ha hecho qué y se puede quitar el acceso a uno sin tocar a los demás.</p>
+      <ol>
+        <li>En el backoffice, <strong>⚙ Configuración › 🤖 Claude</strong>. Escribe un nombre que diga de quién es (por ejemplo «Claude de Marta») y pulsa <strong>«Crear clave»</strong>.</li>
+        <li>Pulsa <strong>«Copiar dirección»</strong>. La dirección lleva la clave dentro y <strong>solo se enseña una vez</strong>: si la pierdes, crea otra.</li>
+        <li>En Claude (claude.ai o la app de escritorio): <strong>Configuración › Conectores › «Añadir conector personalizado»</strong>. Nombre: <code>GameShow</code>; URL: pega la dirección; «Añadir». En las cuentas de empresa puede que lo tenga que añadir quien administra la cuenta.</li>
+        <li>En una conversación, abre el botón de herramientas y comprueba que <strong>GameShow</strong> está activado. Pruébalo: «Mira qué juegos hay en GameShow».</li>
+        <li>Con Claude Code: botón <strong>«Copiar orden para Claude Code»</strong> y pégala en una terminal.</li>
+      </ol>
+      <figure class="shot"><a href="img/42-config-claude.webp" target="_blank" rel="noopener"><img src="img/42-config-claude.webp" alt="Configuración, pestaña Claude" loading="lazy"></a><figcaption>⚙ Configuración › Claude: las claves de cada persona, con su último uso y el botón «Anular».</figcaption></figure>
+
+      <h4>2. Instalar la skill de GameShow</h4>
+      <p>La <strong>skill</strong> es un paquete de instrucciones que enseña a Claude <strong>cómo trabajamos</strong>: qué preguntar antes de empezar, partir de una batidora y añadir solo las pruebas del cliente, pasar un PPT sin reescribir los textos, revisar y dejar siempre el informe para validar. Sin ella Claude también funciona (el conector trae su guía), pero con ella lo hace como lo hacemos nosotros.</p>
+      <ol>
+        <li>Descárgala desde <strong>⚙ Configuración › Claude › «Cómo conectar Claude» › Descárgala</strong> (es el archivo <code>skill-gameshow.zip</code>).</li>
+        <li>En Claude: <strong>Configuración › Capacidades › Skills › «Subir skill»</strong> y elige el zip tal cual, <strong>sin descomprimirlo</strong>. Comprueba que queda activada.</li>
+        <li>Una vez por cuenta. Si un día se actualiza, se descarga y se sube otra vez.</li>
+      </ol>
+
+      <h4>3. Qué pedirle</h4>
+      <p>Dale de una vez todo lo que sepas: de qué juego parte, qué pruebas lleva el cliente (con su contenido), el nombre y la fecha del evento. Si falta algo, Claude pregunta antes de empezar. Ejemplos:</p>
+      <ul>
+        <li><strong>Lo habitual:</strong> «Duplica la Batidora genérica como “Colegio San José 2027” y añade al final una ronda de pulsador con estas 5 preguntas del cole: …».</li>
+        <li><strong>Pasar un PowerPoint:</strong> «Pasa a GameShow el PPT “Fin de curso Los Olivos” de mi Drive». Necesita también el <strong>conector de Google Drive</strong> activado en Claude. El texto pasa tal cual: las erratas o datos dudosos los propone aparte, no los cambia.</li>
+        <li><strong>Revisar:</strong> «Revisa el juego de Agroland sin tocar nada: textos largos, fotos, preguntas repetidas».</li>
+        <li><strong>Desde cero:</strong> «Juego de 1 hora para 40 alumnos de 2.º de ESO sobre el Renacimiento, alternando multirespuesta, pulsador y Boom».</li>
+      </ul>
+      <div class="note"><span class="tag">Lo que Claude no hace</span>Publicar juegos, borrar juegos ni tocar uno que esté <strong>en directo</strong> (con el coordinador o la pantalla abiertos): en ese caso trabaja sobre una copia. Tampoco añade sintonías, bonos ni rondas de ejemplo que no le pidas.</div>
+
+      <h4>4. Validar lo que ha hecho: «N por validar»</h4>
+      <p>Al terminar, Claude deja en el juego un <strong>informe para validar</strong> con cada cambio o decisión. En la lista de juegos y en la cabecera del juego aparece la etiqueta amarilla <strong>«N por validar»</strong> (N = puntos que faltan por responder).</p>
+      <ol>
+        <li>Pulsa la etiqueta: se abre la ventana <strong>«🤖 Validar cambios de Claude»</strong>. Cada punto dice dónde (ronda y pregunta), qué cambia (antes → después) y por qué.</li>
+        <li>Responde a cada uno: <strong>Sí</strong> (adelante), <strong>No</strong> (no se hace, o se deshace) o <strong>Corrección</strong> (escribe cómo lo quieres). Puedes <strong>guardar a medias</strong> y seguir luego.</li>
+        <li>Si algo te vale para <strong>todos los juegos</strong>, marca <strong>«Aplicar siempre»</strong> y revisa la frase que propone (o escribe la tuya): pasa a los criterios de la casa.</li>
+        <li>Con todo respondido, la etiqueta se pone verde: <strong>«Validado»</strong>. Dile a Claude <strong>«ya lo he validado»</strong>: aplica los sí y las correcciones, deshace los no y cierra el informe (la etiqueta desaparece). Te cuenta qué ha hecho.</li>
+      </ol>
+      <div class="shots-2">
+        <figure class="shot"><a href="img/43-por-validar.webp" target="_blank" rel="noopener"><img src="img/43-por-validar.webp" alt="Etiqueta por validar en la lista de juegos" loading="lazy"></a><figcaption>El juego hecho por Claude, con su etiqueta «por validar».</figcaption></figure>
+        <figure class="shot"><a href="img/44-validar.webp" target="_blank" rel="noopener"><img src="img/44-validar.webp" alt="Ventana para validar los cambios de Claude" loading="lazy"></a><figcaption>Sí, No o Corrección en cada punto, y «Aplicar siempre».</figcaption></figure>
+      </div>
+      <div class="note"><span class="tag">Al duplicar</span>Lo que ya validaste en un juego viaja con sus copias: Claude no vuelve a proponer lo que rechazaste. (El .zip de exportar no lo lleva.)</div>
+
+      <h4>5. Criterios de la casa</h4>
+      <p>Lo que marcas con «Aplicar siempre» se convierte en un <strong>criterio de la casa</strong>: una regla que cualquier Claude conectado sigue en <strong>todos los juegos</strong>, sea de la cuenta que sea (por ejemplo «Los enunciados de 50x15 acaban en …»). Se ven en <strong>⚙ Configuración › Claude › «Criterios de la casa»</strong>; si uno deja de valer, bórralo con su botón.</p>
+
+      <h4>6. Anular una clave</h4>
+      <p>En <strong>⚙ Configuración › Claude</strong> está la lista de claves, con cuándo se usó cada una por última vez. <strong>«Anular»</strong> la deja sin servicio al momento: esa cuenta de Claude ya no puede ver ni tocar juegos. Hazlo si alguien deja el equipo, si la dirección se ha compartido por error (por ejemplo, pegada en un chat o un correo) o si ya no se usa. Para volver a conectar, se crea una clave nueva y se cambia la dirección del conector en Claude.</p>
+      <div class="note"><span class="tag">Seguridad</span>Quien tenga la dirección puede crear y editar juegos (nunca borrarlos, publicarlos ni tocar uno en directo). Trátala como una contraseña. En la misma pestaña, <strong>«Registro de lo que ha hecho Claude»</strong> dice qué se cambió, en qué juego y con qué clave.</div>
     </section>
 
     <!-- ── SECCIÓN 3 ── -->
@@ -735,7 +790,7 @@
       <p>En vez de la música propia, el panel 🎵 puede manejar el <strong>Spotify que suena en el ordenador de sala</strong>: elegir lista, ⏮ ▶/⏸ ⏭ y volumen. Las sintonías siguen sonando en la pantalla y Spotify se aparta igual que la música propia: se funde hasta callar, suena la sintonía entera y vuelve con un fundido (tarda un segundo y pico en apagarse, así que la sintonía entra un poco después). También se calla con «Adivina la canción», el karaoke y los vídeos con sonido.</p>
       <ul>
         <li><strong>Hace falta</strong> una cuenta de Spotify <strong>Premium</strong> e internet. En el <strong>kit offline</strong> no aparece: se usa la música propia.</li>
-        <li><strong>Una sola vez</strong>: en el backoffice, botón <strong>🎵 Spotify</strong> de arriba. Ahí están los pasos: crear la «app» gratuita en developer.spotify.com con la cuenta de la empresa, pegar la dirección que se indica, copiar el «Client ID» y pulsar <strong>«Conectar con Spotify»</strong>. La conexión dura unos <strong>6 meses</strong>; después, el panel avisa y se vuelve a conectar desde el mismo sitio.</li>
+        <li><strong>Una sola vez</strong>: en el backoffice, <strong>⚙ Configuración › 🎵 Spotify</strong>. Ahí están los pasos: crear la «app» gratuita en developer.spotify.com con la cuenta de la empresa, pegar la dirección que se indica, copiar el «Client ID» y pulsar <strong>«Conectar con Spotify»</strong>. La conexión dura unos <strong>6 meses</strong>; después, el panel avisa y se vuelve a conectar desde el mismo sitio.</li>
         <li><strong>En cada juego</strong> (editar juego › «Sonido en sala»): si empieza con la música propia o con Spotify, y una <strong>lista de Spotify</strong> opcional (se pega el enlace de «Compartir › Copiar enlace» o se elige de las de la cuenta). En el panel aparece como «★ Lista del juego».</li>
         <li><strong>En cada evento</strong>: abre la aplicación de Spotify en el ordenador de sala con esa cuenta y pon algo un momento. En el panel 🎵 elige <strong>«Spotify»</strong> arriba (o «Música propia» para volver; solo suena una de las dos).</li>
         <li><strong>Si algo falla</strong>, el panel lo dice en amarillo: Spotify cerrado («Abre Spotify en el ordenador de sala…»), cuenta sin Premium, conexión caducada o sin internet. El concurso no se para: pasa a «Música propia» con un toque.</li>
@@ -758,7 +813,7 @@
       <h3>Stream Deck (opcional)</h3>
       <p>El juego y el sonido se pueden manejar desde un <strong>Stream Deck</strong> de Elgato (el normal de 15 teclas, el + con ruedas y los demás), con el complemento <strong>GameShow</strong>. El Stream Deck funciona como <strong>un coordinador más</strong>: el coordinador sigue funcionando igual a la vez.</p>
       <ul>
-        <li><strong>Una sola vez, en el ordenador del Stream Deck</strong>: en el backoffice, <strong>⬇ Descargas › Complemento para Stream Deck</strong>; ábrelo con doble clic y el programa Stream Deck lo instala (aparece el grupo «GameShow» en la lista de acciones). Crea una <strong>clave</strong> ahí mismo («Claves de Stream Deck» › nombre › «Crear clave») y cópiala: solo se enseña una vez.</li>
+        <li><strong>Una sola vez, en el ordenador del Stream Deck</strong>: en el backoffice, <strong>⬇ Descargas › Complemento para Stream Deck</strong>; ábrelo con doble clic y el programa Stream Deck lo instala (aparece el grupo «GameShow» en la lista de acciones). Crea una <strong>clave</strong> en <strong>⚙ Configuración › 🎛 Stream Deck</strong> (nombre › «Crear clave») y cópiala: solo se enseña una vez.</li>
         <li>Arrastra las acciones a las teclas. En cualquiera de ellas, en el panel de abajo, sección <strong>«Conexión»</strong>: elige el servidor («GameShow en internet» o «Este ordenador (kit offline)») y pega la clave: se guarda sola («Guardada ✓»). Vale para todas las teclas. <strong>«Comprobar conexión»</strong> dice al momento si va bien o qué falta. Si hay una versión nueva del complemento, el panel lo avisa: se descarga igual y, al abrirla, actualiza la que hay sin perder teclas, ajustes ni clave.</li>
         <li><strong>En cada evento</strong>: en el coordinador, botón <strong>«🎛 Stream Deck»</strong> › <strong>«Usar aquí»</strong>. Desde ese momento ese Stream Deck maneja ese juego (el botón se pone verde: «Stream Deck ✓»). «Soltar» lo libera. La tecla «Estado de la conexión» dice siempre qué juego maneja.</li>
       </ul>
@@ -770,7 +825,7 @@
         <li><strong>Sonido</strong>: música ▶/⏸ (con la canción), anterior/siguiente, sintonía y cortarla, silencio total, fuente (música propia / Spotify), lista de Spotify y volumen +/− (de la música o de las sintonías).</li>
         <li><strong>Ruedas del Stream Deck +</strong> (la franja de encima enseña el valor en vivo; tocarla es como pulsar la rueda): volumen (girar; pulsar pausa la música o lanza la sintonía), canciones (girar cambia; pulsar pausa), crono (girar ±5 s; pulsar empieza/para), rondas y tipos de prueba (girar elige; pulsar lanza) y preguntas (girar cambia de pregunta; pulsar = siguiente paso).</li>
       </ul>
-      <div class="note"><span class="tag">Seguridad</span>No hay teclas de «Reset puntos» ni «Borrar todo»: eso solo desde el coordinador. Quien tenga la clave maneja los juegos: si se pierde un ordenador, anula su clave en el backoffice (⬇ Descargas) y el Stream Deck deja de funcionar al momento. Si se corta la conexión, las teclas lo dicen y vuelven solas.</div>
+      <div class="note"><span class="tag">Seguridad</span>No hay teclas de «Reset puntos» ni «Borrar todo»: eso solo desde el coordinador. Quien tenga la clave maneja los juegos: si se pierde un ordenador, anula su clave en el backoffice (⚙ Configuración › 🎛 Stream Deck) y el Stream Deck deja de funcionar al momento. Si se corta la conexión, las teclas lo dicen y vuelven solas.</div>
       <div class="note"><span class="tag">Idea</span>Monta tus perfiles una vez (por ejemplo «Juego» en el de 15 teclas y «Sonido» en el +) y expórtalos desde el programa Stream Deck: así los tienes en cualquier ordenador. Se pueden usar carpetas, páginas y multiacciones como siempre.</div>
 
       <div id="s4-sinpantalla"></div>
@@ -840,6 +895,7 @@
       <ul class="check">
         <li><span class="box"></span>El juego está creado, con todas sus rondas y pruebas.</li>
         <li><span class="box"></span>No queda ninguna prueba marcada como ⚠ Incompleta.</li>
+        <li><span class="box"></span>Si lo montó Claude: no le queda nada «por validar» y le has dicho «ya lo he validado» (sin etiqueta en el juego).</li>
         <li><span class="box"></span>El juego está en estado publicado.</li>
         <li><span class="box"></span>Tienes anotado el código de acceso (o vas a usar el QR de sala).</li>
         <li><span class="box"></span>Tienes la contraseña del coordinador a mano.</li>

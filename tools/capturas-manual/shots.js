@@ -1,5 +1,5 @@
 // Capturas del manual. Requiere shot-server.js en marcha (puerto 3101).
-// Uso: node shots.js [parte]   parte = kit | admin | juego | aclara | todo (por defecto todo)
+// Uso: node shots.js [parte]   parte = kit | admin | juego | aclara | claude | todo (por defecto todo)
 const { launch, newPage, newIsolatedPage, waitFor, closeAll, wait } = require('./cdp');
 const path = require('path');
 const fs = require('fs');
@@ -224,6 +224,58 @@ async function partKit() {
     await shot(p, '41-juego-offline', await around(p, '#modal-offline-overlay .modal'));
 }
 
+// Claude: claves, juego hecho por Claude con su informe «por validar», ventana de validar y criterios.
+// Todo por la API y el MCP del servidor de capturas (como lo haría Claude), nunca en producción.
+async function partClaude() {
+    console.log('Claude');
+    const cookie = await nodeCookie();
+    const api = async (url, method, body) => {
+        const r = await fetch(B + '/api' + url, { method, headers: { cookie, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+        const d = await r.json(); if (!r.ok) throw new Error(url + ': ' + (d.error || r.status)); return d;
+    };
+    const key = (await api('/claude/keys', 'POST', { name: 'Claude de Marta' })).key;
+    await api('/claude/keys', 'POST', { name: 'Claude de Luis' });
+    let rpc = 0;
+    const tool = async (name, args) => {
+        const r = await fetch(B + '/mcp/' + key, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: ++rpc, method: 'tools/call', params: { name, arguments: args } }) });
+        const d = await r.json(); const txt = d.result && d.result.content && d.result.content[0] && d.result.content[0].text;
+        if (!d.result || d.result.isError) throw new Error(name + ': ' + (txt || JSON.stringify(d.error)));
+        return JSON.parse(txt);
+    };
+    // Un criterio de la casa: informe en la Batidora, respondido «sí» con «Aplicar siempre» y aplicado
+    const r1 = await tool('informe_validacion', { game_id: GAME, titulo: 'Revisión de 50x15', puntos: [
+        { donde: '50x15, ronda 1, pregunta 3', cambio: '«El prefijo “EPI” significa» → «El prefijo “EPI” significa…»', motivo: 'La frase sigue en las opciones', regla: 'Los enunciados de 50x15 que siguen en las opciones acaban en «…»' }] });
+    await api('/claude/reports/' + r1.report_id, 'PUT', { answers: [{ n: 1, respuesta: 'si', siempre: true }] });
+    await tool('ver_validacion', { game_id: GAME, aplicado: r1.report_id });
+    // El encargo habitual: copia de la batidora + una prueba del cliente, y su informe sin responder
+    const copy = await tool('duplicar_juego', { game_id: GAME, name: 'Colegio San José 2027' });
+    await tool('editar_juego', { game_id: copy.game_id, date: '2027-06-18', note: 'Batidora + preguntas del cole' });
+    await tool('crear_ronda', { game_id: copy.game_id, name: 'Preguntas del cole', type: 'pulsador', questions: [
+        { content: { statement: '¿En qué año se fundó el colegio?', answer: '1975' } },
+        { content: { statement: '¿Como se llama la mascota del colegio?', answer: 'Pipo' } }] });
+    await tool('informe_validacion', { game_id: copy.game_id, titulo: 'Batidora + pruebas del cliente', puntos: [
+        { donde: 'Juego', cambio: 'Copia de «Batidora genérica» con sus rondas tal cual; fecha 18/06/2027.', motivo: 'Encargo: batidora + preguntas del cole' },
+        { donde: 'Escaleta', cambio: 'Ronda nueva «Preguntas del cole» (pulsador, 2 preguntas) al final.', motivo: 'No se dijo dónde: al final' },
+        { donde: 'Preguntas del cole, pregunta 2', cambio: '«¿Como se llama la mascota…?» → «¿Cómo se llama la mascota…?»', motivo: 'Falta la tilde' },
+        { donde: 'Preguntas del cole (logo)', cambio: 'Saldrá con el logo del pulsador de la batidora. ¿Hay logo propio del cole?', motivo: 'El logo va por tipo de prueba', regla: 'Avisar cuando una prueba nueva comparte logo con otra' }] });
+
+    const p = await newPage(); await p.size(1366, 900); await login(p);
+    await p.go(B + '/admin/', 2000);
+    await p.eval(`await openConfig('claude'); document.getElementById('cl-crit-box').open = true; return 1;`); await wait(900);
+    await shot(p, '42-config-claude', await around(p, '#modal-config-overlay .modal', 16));
+    await p.eval(`closeModal('modal-config-overlay'); await loadGames(); return 1;`); await wait(900);
+    await p.eval(`document.querySelector('[data-validar="${copy.game_id}"]').closest('.card').id = 'shot-card'; return 1;`);
+    await shot(p, '43-por-validar', await around(p, '#shot-card', 20));
+    // Ventana de validar con unas respuestas a medias (sin guardar)
+    await p.eval(`await openValidar('${copy.game_id}'); return 1;`); await wait(700);
+    await p.eval(`const its = [...document.querySelectorAll('#vl-list .vl-it')];
+        its[0].querySelector('[data-v="si"]').click(); its[1].querySelector('[data-v="si"]').click(); its[2].querySelector('[data-v="si"]').click();
+        its[3].querySelector('[data-v="correccion"]').click(); const n = its[3].querySelector('.vl-note'); n.value = 'Sí hay logo: te lo paso por el enlace de subida.'; n.blur();
+        return 1;`); await wait(500);
+    await shot(p, '44-validar', await around(p, '#modal-validar-overlay .modal', 16));
+}
+
 (async () => {
     const edge = await launch(path.join(require('os').tmpdir(), 'gameshow-capturas-edge'));
     try {
@@ -231,6 +283,7 @@ async function partKit() {
         if (only === 'todo' || only === 'admin') await partAdmin();
         if (only === 'todo' || only === 'juego') await partJuego();
         if (only === 'todo' || only === 'aclara') await partAclara();
+        if (only === 'todo' || only === 'claude') await partClaude();
     } finally { await closeAll(); await wait(500); try { edge.kill(); } catch (e) {} }
     process.exit(0);
 })().catch(async e => { console.error(e); await closeAll(); process.exit(1); });
