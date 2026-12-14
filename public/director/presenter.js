@@ -138,7 +138,7 @@ var PV = (function () {
                 + (failed.length ? '<div class="pv-hints">Han fallado: ' + failed.map(esc).join(', ') + '</div>' : '') + '</div>';
         }
         if (correcting()) return '<div class="pv-card pv-warn pv-note">Corrigiendo: toca cada respuesta para cambiarla entre ✓ y ✗; luego, «Revelar».</div>';
-        if (d.phase === 'question' && (d.optionsRevealed || t === 'abierta' && d.abierta && d.abierta.step === 'open')) {
+        if (d.phase === 'question' && (d.optionsRevealed || t === 'precio' || t === 'abierta' && d.abierta && d.abierta.step === 'open')) {
             return '<div class="pv-card pv-big"><div class="n">' + (d.answeredCount || 0) + ' / ' + S.equipos.length + '</div><div class="l">equipos han respondido</div></div>';
         }
         if (d.phase === 'answer_revealed') {

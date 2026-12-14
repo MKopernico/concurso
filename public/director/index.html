@@ -950,7 +950,7 @@ body.round-type-karaoke #headerTimer { display: none !important; }
                         </div>
                     </div>
                     <div class="precio-right">
-                        <h4>Respuestas recibidas</h4>
+                        <h4>Respuestas recibidas <span id="precioAnsweredCount" style="display:block; margin-top:4px; font-size:13px; font-weight:400; text-transform:none; letter-spacing:0; color:var(--text2);"></span></h4>
                         <div class="precio-answers-list" id="precioAnswersList">
                             <div class="pa-empty">Esperando respuestas...</div>
                         </div>
@@ -2187,6 +2187,10 @@ function renderQuestionPrecio() {
         btnRevealAns.disabled = false;
     }
 
+    // Cuántos equipos han respondido (hasta revelar)
+    var pacEl = document.getElementById('precioAnsweredCount');
+    pacEl.innerHTML = !isRevealed ? '&#10003; <strong>' + (ds.answeredCount || 0) + ' de ' + S.equipos.length + '</strong> equipos han respondido' : '';
+
     // Answers list
     var correctValue = Number(c.correct_value);
     var answers = Object.entries(ds.answers || {}).map(function(pair) {
@@ -2230,6 +2234,8 @@ function renderQuestionPrecio() {
             newTeams.forEach(function(tid) {
                 var a = answers.find(function(x) { return x.teamId === tid; });
                 if (!a) return;
+                // Ya pintado (p. ej. al recargar el coordinador con respuestas): no repetirlo
+                if ([].some.call(listEl.querySelectorAll('.pa-item'), function(el) { return el.getAttribute('data-tid') === tid; })) return;
                 var div = document.createElement('div');
                 div.className = 'pa-item';
                 div.setAttribute('data-tid', a.teamId);
@@ -2582,6 +2588,8 @@ function renderQuestion() {
     if (!ds || ds.currentQuestionIdx < 0) return;
 
     var roundType = ds.currentRound ? ds.currentRound.type : '';
+    // El contador de respuestas lo vuelve a enseñar el camino general, si toca (no se queda de otra prueba)
+    document.getElementById('dirIdentidadStatus').style.display = 'none';
 
     // Toggle body class for karaoke-specific CSS (hides timer etc.)
     document.body.classList.toggle('round-type-karaoke', roundType === 'karaoke');
@@ -2735,14 +2743,15 @@ function renderQuestion() {
         btnRevealOpts.style.display = 'none';
     }
 
-    // Identidad: equipos enviados counter (only when options revealed and timer running)
+    // Cuántos equipos han respondido (Multirespuesta, Boom, Identidad), desde «Abrir opciones» hasta
+    // revelar. Solo en el control y el presentador: la pantalla de sala no lo enseña.
     var idStatusEl = document.getElementById('dirIdentidadStatus');
     if (idStatusEl) {
-        if (roundType2 === 'identidad' && ds.optionsRevealed) {
+        if ((roundType2 === 'identidad' || roundType2 === 'boom' || roundType2 === 'multirespuesta') && ds.optionsRevealed && ds.phase === 'question') {
             // answeredCount computed server-side in publicView (single source of truth)
             var answeredCount = ds.answeredCount || 0;
             var totalTeams = S.equipos.length;
-            idStatusEl.innerHTML = '&#10003; <strong>' + answeredCount + ' de ' + totalTeams + '</strong> equipos han enviado';
+            idStatusEl.innerHTML = '&#10003; <strong>' + answeredCount + ' de ' + totalTeams + '</strong> equipos han ' + (roundType2 === 'multirespuesta' ? 'respondido' : 'enviado');
             idStatusEl.style.display = '';
         } else {
             idStatusEl.style.display = 'none';
