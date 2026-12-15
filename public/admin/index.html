@@ -117,6 +117,8 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
 .type-karaoke { background: #7c3aed; color: #e9d5ff; }
 .type-aclara { background: #3b2f63; color: #c4b5fd; }
 .type-pictionary { background: #5b3a12; color: #fcd34d; }
+.type-tabu { background: #7f1d1d; color: #fecaca; }
+.type-otras { background: #334155; color: #e2e8f0; }
 .type-cifras { background: #0f4c5c; color: #67e8f9; }
 .type-letras { background: #3b2a6b; color: #c4b5fd; }
 .cf-gen { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
@@ -727,35 +729,48 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
                     <option value="identidad">Identidad (emparejar)</option>
                     <option value="abierta">Respuesta abierta (subpreguntas)</option>
                     <option value="pictionary">Pictionary (dibujar y adivinar)</option>
+                    <option value="tabu">Tabú (explicar sin las palabras prohibidas)</option>
                     <option value="cifras">Cifras (llegar al número)</option>
                     <option value="letras">Letras (la palabra más larga)</option>
                     <option value="karaoke">Karaoke</option>
+                    <option value="otras">Otras pruebas (en sala, sin iPads)</option>
                 </select>
             </div>
-            <div class="field-row-3">
+            <p id="otras-round-note" style="display:none; font-size:12px; color:var(--text2); line-height:1.5; margin:-4px 0 12px">
+                Cada ronda es una prueba de sala (patata caliente, adivina el refrán…): pon su <b>logo en la ronda</b>, abajo.
+                Puede ir <b>sin preguntas</b> (solo se ve el logo) o con una pregunta por paso, con instrucciones y respuesta opcionales (texto y foto).
+                Sin pulsador ni tiempo: los puntos se dan a mano en el coordinador.
+            </p>
+            <div class="field-row-3" id="round-points-row">
                 <div class="field" id="field-cfg-time"><label>Tiempo (seg)</label><input type="number" name="cfg_time" value="30" min="5"></div>
                 <div class="field" title="Lo máximo que da acertar. En las pruebas con tiempo, la mitad es fija y la otra mitad según la rapidez"><label>Puntos</label><input type="number" name="cfg_points" value="500" min="0"></div>
                 <div class="field" title="+10 % de los puntos para el más rápido de los que aciertan"><label>Extra al más rápido</label><select name="cfg_fastestExtra"><option value="si">Sí (+10 %)</option><option value="no">No</option></select></div>
             </div>
-            <div class="field"><label>Penalización por fallo</label><input type="number" name="cfg_penalty" value="0"></div>
+            <div class="field" id="field-cfg-penalty"><label>Penalización por fallo</label><input type="number" name="cfg_penalty" value="0"></div>
             <div id="pic-round-fields" style="display:none">
-                <div class="section-label">Pictionary</div>
-                <div class="field"><label>¿Quién dibuja?</label>
+                <div class="section-label" id="pic-sec-label">Pictionary</div>
+                <div class="field"><label id="pic-mode-label">¿Quién dibuja?</label>
                     <select name="cfg_picMode">
-                        <option value="equipos">Un equipo en cada palabra, en su iPad (los demás adivinan)</option>
-                        <option value="ipad">Un iPad de dibujo fijo (adivinan todos los equipos; quien dibuja no suma)</option>
+                        <option value="equipos" id="pic-mode-teams">Un equipo en cada palabra, en su iPad (los demás adivinan)</option>
+                        <option value="ipad" id="pic-mode-ipad">Un iPad de dibujo fijo (adivinan todos los equipos; quien dibuja no suma)</option>
                     </select>
                 </div>
                 <div class="field" id="pic-turns-field"><label>Turnos</label>
                     <select name="cfg_picTurns">
-                        <option value="auto">Automáticos: el programa propone a quién le toca (todos dibujan antes de repetir)</option>
+                        <option value="auto" id="pic-turns-auto">Automáticos: el programa propone a quién le toca (todos dibujan antes de repetir)</option>
                         <option value="manual">Los elige el coordinador en cada palabra</option>
                     </select>
                 </div>
-                <div class="field" id="pic-drawer-field"><label>Puntos para el equipo que dibuja cuando alguien acierta (0 = ninguno)</label>
+                <div class="field" id="pic-drawer-field"><label id="pic-drawer-label">Puntos para el equipo que dibuja cuando alguien acierta (0 = ninguno)</label>
                     <input type="number" name="cfg_picDrawerPoints" value="0" min="0">
                 </div>
-                <p style="font-size:12px; color:var(--text2); line-height:1.5; margin:-4px 0 12px">
+                <p id="tabu-round-help" style="display:none; font-size:12px; color:var(--text2); line-height:1.5; margin:-4px 0 12px">
+                    Cada pregunta es una palabra con sus palabras prohibidas. Quien explica las ve en su iPad; los demás pulsan.
+                    Si alguien acierta, suman los dos: el que acierta (los puntos de la ronda) y el equipo que explica (los de arriba).
+                    Si quien explica dice una palabra prohibida, el coordinador pulsa <b>«¡Tabú!»</b>: se acaba la palabra y ese equipo <b>pierde</b> lo que habría ganado.
+                    Con el iPad de la organización pulsan todos y «¡Tabú!» solo anula la palabra. Mientras alguien responde, el tiempo se para.
+                </p>
+                <p id="pic-round-help" style="font-size:12px; color:var(--text2); line-height:1.5; margin:-4px 0 12px">
                     Cada pregunta de la ronda es una palabra. El equipo que adivina gana los <b>puntos base</b> más el <b>bonus por rapidez</b> (cuanto antes pulse, más).
                     Con «puntos para el que dibuja», además, el equipo que dibujaba se lleva esa cantidad fija si alguien lo adivina: así interesa dibujar bien.
                     Ejemplo: base 100, bonus 50 y 50 para el que dibuja → quien adivina gana entre 100 y 150; el que dibuja, 50. Si nadie lo adivina, nadie suma.
@@ -798,7 +813,7 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
         <h2 id="modal-question-title">Nueva pregunta</h2>
         <form id="form-question" onsubmit="return saveQuestion(event)">
             <div id="question-fields"></div>
-            <div class="field-row-3" style="margin-top:16px">
+            <div class="field-row-3" id="q-cfg-row" style="margin-top:16px">
                 <div class="field"><label>Tiempo (segundos)</label><input type="number" name="q_time" placeholder="Hereda ronda"></div>
                 <div class="field"><label>Puntos</label><input type="number" name="q_points" placeholder="Hereda" min="0"></div>
                 <div class="field"><label>Extra al más rápido</label><select name="q_fastestExtra"><option value="">Hereda</option><option value="si">Sí (+10 %)</option><option value="no">No</option></select></div>
@@ -968,12 +983,12 @@ function esc(s) { if (!s) return ''; return String(s).replace(/[&<>"']/g, functi
 
 // ─── Type display helpers ───
 // Pruebas de un solo ganador (pulsador y similares): no llevan extra al más rápido
-const NO_EXTRA_TYPES = { pulsador: 1, ruleta: 1, imagen: 1, imagen_fija: 1, cancion: 1, aclara: 1, karaoke: 1, pictionary: 1 };
+const NO_EXTRA_TYPES = { pulsador: 1, ruleta: 1, imagen: 1, imagen_fija: 1, cancion: 1, aclara: 1, karaoke: 1, pictionary: 1, tabu: 1, otras: 1 };
 const TYPE_LABELS = {
     multirespuesta: 'Multirespuesta', pulsador: 'Pulsador rápido', precio: 'Precio justo',
     imagen: 'Adivina imagen', cancion: 'Adivina canción', boom: 'Boom (ordenar)',
     ruleta: 'Ruleta de la suerte', imagen_fija: 'Imagen fija', identidad: 'Identidad',
-    karaoke: 'Karaoke', aclara: 'Imagen que se aclara', abierta: 'Respuesta abierta', pictionary: 'Pictionary', cifras: 'Cifras', letras: 'Letras'
+    karaoke: 'Karaoke', aclara: 'Imagen que se aclara', abierta: 'Respuesta abierta', pictionary: 'Pictionary', tabu: 'Tabú', cifras: 'Cifras', letras: 'Letras', otras: 'Otras pruebas'
 };
 
 function statusBadge(s) {
@@ -1678,8 +1693,8 @@ function renderRounds() {
                 </div>
             </div>
             <div class="card-meta">
-                ${r.config.time ? `<span>⏱ ${r.config.time}s</span>` : ''}
-                <span>🎯 ${QuestionValidation.roundPoints(r.type, r.config)} pts</span>
+                ${r.config.time && r.type !== 'otras' ? `<span>⏱ ${r.config.time}s</span>` : ''}
+                ${r.type === 'otras' ? '<span>✋ Puntos a mano</span>' : `<span>🎯 ${QuestionValidation.roundPoints(r.type, r.config)} pts</span>`}
                 ${QuestionValidation.fastestExtraOf({}, r.config) && !NO_EXTRA_TYPES[r.type] ? '<span>⚡ extra al más rápido</span>' : ''}
                 ${r.config.logo ? `<span>🖼️ Logo</span>` : ''}
                 ${r.config.background ? `<span>🎨 Fondo</span>` : ''}
@@ -1694,10 +1709,26 @@ function toggleTimeField(type) {
     // El extra al más rápido solo tiene sentido donde responden todos a la vez
     var ex = document.querySelector('[name="cfg_fastestExtra"]');
     if (ex) ex.closest('.field').style.display = NO_EXTRA_TYPES[type] ? 'none' : '';
-    // Pictionary: sus opciones y el tiempo puede ser 0 (sin límite)
-    document.getElementById('pic-round-fields').style.display = type === 'pictionary' ? '' : 'none';
+    // Pictionary y Tabú: sus opciones y el tiempo puede ser 0 (sin límite)
+    var isPic = type === 'pictionary' || type === 'tabu', tabu = type === 'tabu';
+    document.getElementById('pic-round-fields').style.display = isPic ? '' : 'none';
+    document.getElementById('pic-sec-label').textContent = tabu ? 'Tabú' : 'Pictionary';
+    document.getElementById('pic-mode-label').textContent = tabu ? '¿Quién explica?' : '¿Quién dibuja?';
+    document.getElementById('pic-mode-teams').textContent = tabu ? 'Un equipo en cada palabra, desde su iPad (los demás pulsan)' : 'Un equipo en cada palabra, en su iPad (los demás adivinan)';
+    document.getElementById('pic-mode-ipad').textContent = tabu ? 'Una persona de la organización desde un iPad fijo (pulsan todos los equipos)' : 'Un iPad de dibujo fijo (adivinan todos los equipos; quien dibuja no suma)';
+    document.getElementById('pic-turns-auto').textContent = tabu ? 'Automáticos: el programa propone a quién le toca (todos explican antes de repetir)' : 'Automáticos: el programa propone a quién le toca (todos dibujan antes de repetir)';
+    document.getElementById('pic-drawer-label').textContent = tabu ? 'Puntos para el equipo que explica si alguien acierta (y los que pierde con «¡Tabú!»). Vacío = la mitad de los puntos' : 'Puntos para el equipo que dibuja cuando alguien acierta (0 = ninguno)';
+    var dInp = document.querySelector('#form-round [name="cfg_picDrawerPoints"]');
+    dInp.placeholder = tabu ? 'la mitad de los puntos' : '0';
+    document.getElementById('tabu-round-help').style.display = tabu ? '' : 'none';
+    document.getElementById('pic-round-help').style.display = tabu ? 'none' : '';
     syncPicRoundFields();
-    if (type === 'pictionary' || type === 'cifras' || type === 'letras') {
+    // Otras pruebas: sin tiempo, puntos ni penalización (los puntos se dan a mano)
+    var otras = type === 'otras';
+    document.getElementById('otras-round-note').style.display = otras ? '' : 'none';
+    document.getElementById('round-points-row').style.display = otras ? 'none' : '';
+    document.getElementById('field-cfg-penalty').style.display = otras ? 'none' : '';
+    if (isPic || type === 'cifras' || type === 'letras') {
         el.style.opacity = ''; el.title = '';
         el.querySelector('input').disabled = false;
         el.querySelector('input').min = 0;
@@ -1736,10 +1767,11 @@ function openRoundModal(round = null) {
         form.name.value = round.name || '';
         form.type.value = round.type || 'multirespuesta';
         const cfg = round.config || {};
-        form.cfg_time.value = (round.type === 'pictionary' || round.type === 'cifras' || round.type === 'letras') ? (cfg.time ?? 60) : (cfg.time || 30);
+        form.cfg_time.value = (round.type === 'pictionary' || round.type === 'tabu' || round.type === 'cifras' || round.type === 'letras') ? (cfg.time ?? 60) : (cfg.time || 30);
         form.cfg_picMode.value = cfg.picMode === 'ipad' ? 'ipad' : 'equipos';
         form.cfg_picTurns.value = cfg.picTurns === 'manual' ? 'manual' : 'auto';
-        form.cfg_picDrawerPoints.value = cfg.picDrawerPoints || 0;
+        // Tabú sin el dato = la mitad de los puntos (campo vacío)
+        form.cfg_picDrawerPoints.value = (round.type === 'tabu' && (cfg.picDrawerPoints === undefined || cfg.picDrawerPoints === null)) ? '' : (cfg.picDrawerPoints || 0);
         form.cfg_points.value = QuestionValidation.roundPoints(round.type, cfg);
         form.cfg_fastestExtra.value = QuestionValidation.fastestExtraOf({}, cfg) ? 'si' : 'no';
         form.cfg_penalty.value = cfg.penalty ?? 0;
@@ -1751,13 +1783,15 @@ function openRoundModal(round = null) {
     } else {
         document.getElementById('modal-round-title').textContent = 'Nueva ronda';
         form.id.value = '';
+        form.cfg_picDrawerPoints.value = '';
         document.getElementById('round-jingle-row').innerHTML = jingleRow('cfg_jingle', '', 'Sintonía de esta ronda');
         form.cfg_jingle_none.checked = false;
     }
     toggleTimeField(form.type.value);
     form.type.onchange = function() {
         // Pictionary empieza con 60 s por palabra (si no se había tocado el tiempo)
-        if ((this.value === 'pictionary' || this.value === 'cifras' || this.value === 'letras') && !form.id.value && form.cfg_time.value === '30') form.cfg_time.value = 60;
+        if ((this.value === 'pictionary' || this.value === 'tabu' || this.value === 'cifras' || this.value === 'letras') && !form.id.value && form.cfg_time.value === '30') form.cfg_time.value = 60;
+
         toggleTimeField(this.value);
     };
     openModal('modal-round-overlay');
@@ -1766,8 +1800,8 @@ function openRoundModal(round = null) {
 async function saveRound(e) {
     e.preventDefault();
     const form = document.getElementById('form-round');
-    const noTimer = form.type.value === 'pulsador' || form.type.value === 'imagen' || form.type.value === 'abierta';
-    const isPic = form.type.value === 'pictionary';
+    const noTimer = form.type.value === 'pulsador' || form.type.value === 'imagen' || form.type.value === 'abierta' || form.type.value === 'otras';
+    const isPic = form.type.value === 'pictionary' || form.type.value === 'tabu';
     const zeroOk = isPic || form.type.value === 'cifras' || form.type.value === 'letras'; // tiempo 0 = sin límite
     const config = {
         time: noTimer ? 0 : zeroOk ? Math.max(0, Math.min(600, numOr(form.cfg_time.value, 60))) : (Number(form.cfg_time.value) || 30),
@@ -1782,7 +1816,9 @@ async function saveRound(e) {
     if (isPic) {
         config.picMode = form.cfg_picMode.value === 'ipad' ? 'ipad' : 'equipos';
         config.picTurns = form.cfg_picTurns.value === 'manual' ? 'manual' : 'auto';
-        config.picDrawerPoints = Math.max(0, numOr(form.cfg_picDrawerPoints.value, 0));
+        // Tabú con el campo vacío: no se guarda (la app usa la mitad de los puntos)
+        if (form.type.value === 'tabu' && String(form.cfg_picDrawerPoints.value).trim() === '') config.picDrawerPoints = undefined;
+        else config.picDrawerPoints = Math.max(0, numOr(form.cfg_picDrawerPoints.value, 0));
     }
     const data = { name: form.name.value, type: form.type.value, config };
     try {
@@ -1917,8 +1953,8 @@ function renderRoundDetail() {
                 <div class="card-meta">
                     ${typeBadge(r.type)}
                     <span>${(r.questions||[]).length} preguntas</span>
-                    ${r.config.time ? `<span>⏱ ${r.config.time}s</span>` : ''}
-                    <span>🎯 ${QuestionValidation.roundPoints(r.type, r.config)} pts</span>
+                    ${r.config.time && r.type !== 'otras' ? `<span>⏱ ${r.config.time}s</span>` : ''}
+                    ${r.type === 'otras' ? '<span>✋ Puntos a mano</span>' : `<span>🎯 ${QuestionValidation.roundPoints(r.type, r.config)} pts</span>`}
                 </div>
             </div>
         </div>
@@ -1930,14 +1966,18 @@ function renderQuestions() {
     const el = document.getElementById('questions-list');
     const qs = currentRound.questions || [];
     if (qs.length === 0) {
-        el.innerHTML = `<div class="empty"><h3>Sin preguntas</h3><p>Añade preguntas a esta ronda.</p></div>`;
+        el.innerHTML = currentRound.type === 'otras'
+            ? `<div class="empty"><h3>Sin preguntas</h3><p>Así vale: al lanzar la ronda solo se ve su logo. Añade preguntas si quieres enseñar instrucciones o respuestas (refranes, pistas…).</p></div>`
+            : `<div class="empty"><h3>Sin preguntas</h3><p>Añade preguntas a esta ronda.</p></div>`;
         return;
     }
     el.innerHTML = qs.map((q, idx) => {
         const c = q.content || {};
         const preview = Array.isArray(c.subs)
             ? (c.statement ? c.statement + ' · ' : '') + c.subs.length + (c.subs.length === 1 ? ' subpregunta' : ' subpreguntas') + (c.subs[0] && c.subs[0].text ? ' (' + c.subs[0].text + (c.subs.length > 1 ? '…' : '') + ')' : '') + (Number(c.time) > 0 ? ' · ⏱ ' + c.time + 's' : '')
+            : (c.word !== undefined && currentRound.type === 'tabu') ? '🗣️ ' + c.word + (Array.isArray(c.taboo) && c.taboo.length ? ' · 🚫 ' + c.taboo.join(', ') : '') + (c.category ? ' · ' + c.category : '')
             : c.word !== undefined ? '✏️ ' + c.word + (c.category ? ' · ' + c.category : '')
+            : currentRound.type === 'otras' ? ((c.statement || (c.image ? '🖼️ ' + c.image.split('/').pop() : '(sin instrucciones)')) + (c.answer || c.answer_image ? ' → ' + (c.answer || '') + (c.answer_image ? ' 🖼️' : '') : ''))
             : Array.isArray(c.letters) ? '🔤 ' + c.letters.join(' ') + (c.best && c.best.len ? ' · la más larga: ' + c.best.len + ' letras' : '')
             : Array.isArray(c.numbers) ? '🔢 ' + (c.target || '?') + ' con ' + c.numbers.join(' ') + (c.useAll ? ' · usar todas' : '') + (c.level ? ' · ' + (Cifras.LEVEL_NAMES[c.level] || c.level) : '')
             : (c.statement || c.phrase || c.answer || (c.image ? c.image.split('/').pop() : null) || JSON.stringify(c).slice(0, 80));
@@ -2011,6 +2051,8 @@ function openQuestionModal(question = null) {
     const type = currentRound.type;
     const isEdit = !!question;
     form.q_fastestExtra.closest('.field').style.display = NO_EXTRA_TYPES[type] ? 'none' : '';
+    // Otras pruebas: sin tiempo ni puntos (se dan a mano)
+    document.getElementById('q-cfg-row').style.display = type === 'otras' ? 'none' : '';
     document.getElementById('modal-question-title').textContent = isEdit ? 'Editar pregunta' : `Nueva pregunta · ${TYPE_LABELS[type]}`;
 
     if (isEdit) {
@@ -2054,6 +2096,8 @@ function buildFieldsForType(type, c) {
         case 'karaoke':        return fieldsKaraoke(c);
         case 'abierta':        return fieldsAbierta(c);
         case 'pictionary':     return fieldsPictionary(c);
+        case 'tabu':           return fieldsTabu(c);
+        case 'otras':          return fieldsOtras(c);
         case 'cifras':         return fieldsCifras(c);
         case 'letras':         return fieldsLetras(c);
         default:               return `<div class="field"><label>Contenido (JSON)</label><textarea name="raw_json">${esc(JSON.stringify(c, null, 2))}</textarea></div>`;
@@ -2173,6 +2217,31 @@ function fieldsPictionary(c) {
         <div class="field"><label>Palabra o concepto a dibujar</label><input name="c_word" value="${esc(c.word || '')}" required placeholder="Ej: Torre Eiffel"></div>
         <div class="field"><label>Categoría (opcional: la ven todos, como pista)</label><input name="c_category" value="${esc(c.category || '')}" placeholder="Ej: Monumentos"></div>
         <p style="font-size:12px; color:var(--text2); line-height:1.5">La palabra solo la ven el coordinador y quien dibuja; los demás, al acertar o al mostrarla. El tiempo vacío usa el de la ronda.</p>`;
+}
+
+// ── Tabú ── palabra + hasta 6 prohibidas (lo normal, 4 o 5)
+function fieldsTabu(c) {
+    const t = Array.isArray(c.taboo) ? c.taboo : [];
+    let inputs = '';
+    for (let i = 0; i < 6; i++) inputs += `<input name="c_taboo_${i}" value="${esc(t[i] || '')}" placeholder="Prohibida ${i + 1}">`;
+    return `
+        <div class="field"><label>Palabra a adivinar</label><input name="c_word" value="${esc(c.word || '')}" required placeholder="Ej: Nieve"></div>
+        <div class="field"><label>Palabras tabú (prohibidas: lo normal, 4 o 5)</label>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px">${inputs}</div>
+        </div>
+        <div class="field"><label>Categoría (opcional: la ven todos, como pista)</label><input name="c_category" value="${esc(c.category || '')}" placeholder="Ej: Naturaleza"></div>
+        <p style="font-size:12px; color:var(--text2); line-height:1.5">La palabra y las prohibidas solo las ven el coordinador y quien explica; los demás, al acertar o al mostrarla. El tiempo vacío usa el de la ronda.</p>`;
+}
+
+// ── Otras pruebas ── todo opcional: instrucciones (texto y/o foto) y respuesta (texto y/o foto)
+function fieldsOtras(c) {
+    const img = (name, v) => `<div class="upload-row"><input name="${name}" value="${esc(v || '')}" placeholder="URL de la foto (opcional)"><label class="btn-ghost btn-sm btn-upload" style="cursor:pointer">Subir<input type="file" accept="image/*" style="display:none" onchange="uploadFile(this,'${name}')"></label>${libBtn(name, 'images')}</div>`;
+    return `
+        <div class="field"><label>Instrucciones o enunciado (opcional)</label><textarea name="c_statement" placeholder="Ej: Refrán 3 · o las reglas de la prueba">${esc(c.statement || '')}</textarea></div>
+        <div class="field"><label>Foto con las instrucciones (opcional)</label>${img('c_image', c.image)}</div>
+        <div class="field"><label>Respuesta (opcional: no se ve hasta «Mostrar respuesta»)</label><input name="c_answer" value="${esc(c.answer || '')}" placeholder="Ej: Dios le ayuda"></div>
+        <div class="field"><label>Foto de la respuesta (opcional)</label>${img('c_answer_image', c.answer_image)}</div>
+        <p style="font-size:12px; color:var(--text2); line-height:1.5">Prueba de sala: sin iPads, pulsador ni tiempo. Al menos una cosa (instrucciones, foto o respuesta). Los puntos se dan a mano en el coordinador.</p>`;
 }
 
 // ── Letras ──
@@ -2843,6 +2912,13 @@ function extractContent(type, form) {
         }
         case 'pictionary':
             return { word: val(form, 'c_word'), category: val(form, 'c_category') || undefined };
+        case 'tabu': {
+            const taboo = [];
+            for (let i = 0; i < 6; i++) { const t = val(form, 'c_taboo_' + i); if (t) taboo.push(t); }
+            return { word: val(form, 'c_word'), taboo: taboo.length ? taboo : undefined, category: val(form, 'c_category') || undefined };
+        }
+        case 'otras':
+            return { statement: val(form, 'c_statement') || undefined, image: val(form, 'c_image') || undefined, answer: val(form, 'c_answer') || undefined, answer_image: val(form, 'c_answer_image') || undefined };
         case 'letras': {
             const letters = Letras.cleanLetters(val(form, 'c_letters'));
             let best;

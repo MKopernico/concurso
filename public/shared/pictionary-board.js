@@ -290,5 +290,17 @@
         this.bar.classList.toggle('disabled', !on);
     };
 
-    root.PicBoard = { Board: Board, Viewer: Viewer, Pad: Pad, COLORS: COLORS, ERASER: ERASER };
+    // Tabú: tarjeta de quien explica (palabra, categoría y prohibidas). w = { word, category, taboo }
+    function tabuCardHtml(w, statusHtml) {
+        var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        w = w || {};
+        var taboo = Array.isArray(w.taboo) ? w.taboo : [];
+        return '<div class="pic-msg"><div class="tabu-card"><div class="tabu-label">Explica sin decir</div>'
+            + '<div class="tabu-word">' + e(w.word || '…') + '</div>'
+            + (w.category ? '<div class="tabu-cat">' + e(w.category) + '</div>' : '')
+            + (taboo.length ? '<div class="tabu-sep">PROHIBIDAS</div><div class="tabu-list">' + taboo.map(function (t) { return '<span>' + e(t) + '</span>'; }).join('') + '</div>' : '')
+            + '<div class="tabu-status">' + (statusHtml || '') + '</div></div></div>';
+    }
+
+    root.PicBoard = { Board: Board, Viewer: Viewer, Pad: Pad, COLORS: COLORS, ERASER: ERASER, tabuCardHtml: tabuCardHtml };
 })(typeof window !== 'undefined' ? window : this);

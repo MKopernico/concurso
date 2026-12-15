@@ -174,8 +174,8 @@ function mediaUrl(v, kind) {
 // ───────────────── normalizar lo que manda Claude ─────────────────
 
 const ROUND_TYPES = Guide.TYPE_LIST;
-const NO_TIMER = new Set(['pulsador', 'imagen', 'abierta']);
-const LONG_TIMER = new Set(['pictionary', 'cifras', 'letras']);
+const NO_TIMER = new Set(['pulsador', 'imagen', 'abierta', 'otras']);
+const LONG_TIMER = new Set(['pictionary', 'tabu', 'cifras', 'letras']);
 const LABEL = (k) => QV.LABELS[k] || k;
 
 function calcGrid(n, w, h) {
@@ -288,6 +288,16 @@ function prepareContent(type, raw, where, warnings) {
         case 'pictionary':
             out = { word: str(c.word), category: str(c.category) || undefined };
             break;
+        case 'tabu': {
+            const list = Array.isArray(c.taboo) ? c.taboo : (typeof c.taboo === 'string' ? c.taboo.split(/[,;\/]/) : []);
+            const taboo = list.map(str).filter(Boolean);
+            if (taboo.length > 8) errors.push('como mucho 8 palabras prohibidas');
+            out = { word: str(c.word), taboo: taboo.length ? taboo.slice(0, 8) : undefined, category: str(c.category) || undefined };
+            break;
+        }
+        case 'otras':
+            out = { statement: str(c.statement) || undefined, image: str(c.image) || undefined, answer: str(c.answer) || undefined, answer_image: str(c.answer_image) || undefined };
+            break;
         case 'letras': {
             const count = num(c.count);
             let letters = Letras.cleanLetters(c.letters);
@@ -383,11 +393,13 @@ function prepareRoundConfig(type, raw, base, where, warnings) {
     if ('penalty' in raw) { const p = num(raw.penalty); cfg.penalty = Number.isFinite(p) ? p : 0; }
     for (const k of ['logo', 'background']) if (k in raw) cfg[k] = mediaUrl(raw[k]) || undefined;
     if ('jingle' in raw) cfg.jingle = str(raw.jingle) === 'none' ? 'none' : (mediaUrl(raw.jingle) || undefined);
-    if (type === 'pictionary') {
-        if ('picMode' in raw) cfg.picMode = /ipad|pizarra/.test(str(raw.picMode)) ? 'ipad' : 'equipos';
+    if (type === 'pictionary' || type === 'tabu') {
+        if ('picMode' in raw) cfg.picMode = /ipad|pizarra|organiz|atril/.test(str(raw.picMode)) ? 'ipad' : 'equipos';
         if ('picTurns' in raw) cfg.picTurns = /manual|coord/.test(str(raw.picTurns)) ? 'manual' : 'auto';
         if ('picDrawerPoints' in raw) cfg.picDrawerPoints = Math.max(0, Math.round(num(raw.picDrawerPoints) || 0));
-        cfg.picMode = cfg.picMode || 'equipos'; cfg.picTurns = cfg.picTurns || 'auto'; cfg.picDrawerPoints = cfg.picDrawerPoints || 0;
+        cfg.picMode = cfg.picMode || 'equipos'; cfg.picTurns = cfg.picTurns || 'auto';
+        // Tabú sin el dato: la app usa la mitad de los puntos (no se guarda 0, que quitaría el premio y el castigo)
+        if (type === 'pictionary') cfg.picDrawerPoints = cfg.picDrawerPoints || 0;
     }
     clean(cfg);
     warnings.push(...mediaWarnings({ logo: cfg.logo, background: cfg.background, jingle: cfg.jingle }, where));
@@ -549,7 +561,7 @@ function checkGame(gameId) {
     warnings.push(...mediaWarnings(t.theme || {}, 'Tema'));
     for (const r of t.rounds) {
         const where = `Ronda ${r.position} «${r.name}»`;
-        if (!r.questions.length && r.type !== 'karaoke') warnings.push(`${where}: no tiene preguntas.`);
+        if (!r.questions.length && r.type !== 'karaoke' && r.type !== 'otras') warnings.push(`${where}: no tiene preguntas.`);
         warnings.push(...mediaWarnings({ logo: r.config.logo, background: r.config.background, jingle: r.config.jingle }, where));
         for (const q of r.questions) {
             const v = QV.isComplete(r.type, q.content);

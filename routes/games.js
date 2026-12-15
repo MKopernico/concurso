@@ -260,6 +260,13 @@ function contentToRow(typeDef, roundName, question, round) {
             return [roundName, c.word || '', c.category || '', rc.picMode === 'ipad' ? 'ipad' : 'equipo', rc.picTurns === 'manual' ? 'coordinador' : 'auto',
                 rc.picDrawerPoints || 0, qCfg.time || '', ownPts(typeDef.type, qCfg, round), ownExtra(qCfg)];
         }
+        case 'tabu': {
+            const rc = (round && round.config) || {};
+            return [roundName, c.word || '', Array.isArray(c.taboo) ? c.taboo.join(', ') : '', c.category || '', rc.picMode === 'ipad' ? 'organizacion' : 'equipo', rc.picTurns === 'manual' ? 'coordinador' : 'auto',
+                rc.picDrawerPoints ?? '', qCfg.time || '', ownPts(typeDef.type, qCfg, round), ownExtra(qCfg)];
+        }
+        case 'otras':
+            return [roundName, c.statement || '', c.image || '', c.answer || '', c.answer_image || ''];
         case 'identidad': {
             const pairs = Array.isArray(c.pairs) ? c.pairs : [];
             if (pairs.length === 0) return [[roundName, c.statement || '', '', '', '', '', c.explanation || '', ownPts(typeDef.type, qCfg, round), qCfg.time || '']];
@@ -286,7 +293,7 @@ function contentToRow(typeDef, roundName, question, round) {
 }
 
 // ── Shared instruction rows for template & export ──
-const ALL_TYPES = ['multirespuesta', 'pulsador', 'precio', 'boom', 'ruleta', 'imagen', 'imagen_fija', 'cancion', 'identidad', 'aclara', 'abierta', 'pictionary', 'cifras', 'letras'];
+const ALL_TYPES = ['multirespuesta', 'pulsador', 'precio', 'boom', 'ruleta', 'imagen', 'imagen_fija', 'cancion', 'identidad', 'aclara', 'abierta', 'pictionary', 'tabu', 'cifras', 'letras', 'otras'];
 
 function buildInstructionRows() {
     const rows = [
@@ -362,6 +369,11 @@ function buildInstructionRows() {
     rows.push(['    "turnos": auto (el programa propone a quién le toca: todos dibujan antes de repetir) o coordinador (lo elige el coordinador en cada palabra).']);
     rows.push(['    "puntos_dibuja": puntos para el equipo que dibuja cuando alguien acierta (0 = ninguno). quien_dibuja, turnos y puntos_dibuja son de la ronda: vale lo de la 1ª fila que los tenga.']);
     rows.push(['    "tiempo": segundos por palabra (vacío = el de la ronda; en la hoja Rondas, 0 = sin límite; por defecto 60). Mientras alguien responde, el tiempo se para.']);
+    rows.push(['  Tabú: una fila por palabra. "prohibidas" = las palabras tabú en una celda separadas por comas (ej: blanco, frío, invierno, copo). "categoria" es opcional.']);
+    rows.push(['    "quien_explica": equipo (un equipo explica desde su iPad; los demás pulsan) u organizacion (lee una persona de la organización desde un iPad fijo; pulsan todos).']);
+    rows.push(['    "turnos" como en Pictionary. "puntos_explica": puntos para el equipo que explica si alguien acierta (vacío = la mitad de los puntos); con «¡Tabú!» los pierde.']);
+    rows.push(['  Otras pruebas: pruebas de sala sin iPads (patata caliente, refranes…). Una fila por pregunta; todo opcional: "instrucciones", "imagen", "respuesta" e "imagen_respuesta".']);
+    rows.push(['    Una ronda sin preguntas (solo el logo) se crea desde la hoja Rondas. Los puntos se dan a mano en el coordinador.']);
     return rows;
 }
 
@@ -716,6 +728,8 @@ const EXCEL_TYPE_DEFS = [
     { sheet: 'Letras',         type: 'letras',          columns: ['ronda', 'letras', 'num_letras', 'tiempo', 'puntos', 'extra_mas_rapido'] },
     { sheet: 'Cifras',         type: 'cifras',          columns: ['ronda', 'objetivo', 'numeros', 'nivel', 'usar_todas', 'tiempo', 'puntos', 'extra_mas_rapido'] },
     { sheet: 'Pictionary',     type: 'pictionary',      columns: ['ronda', 'palabra', 'categoria', 'quien_dibuja', 'turnos', 'puntos_dibuja', 'tiempo', 'puntos', 'sin_uso'] },
+    { sheet: 'Tabu',           type: 'tabu',            columns: ['ronda', 'palabra', 'prohibidas', 'categoria', 'quien_explica', 'turnos', 'puntos_explica', 'tiempo', 'puntos', 'extra_mas_rapido'] },
+    { sheet: 'Otras pruebas',  type: 'otras',           columns: ['ronda', 'instrucciones', 'imagen', 'respuesta', 'imagen_respuesta'] },
 ];
 
 // Puntos en el Excel: «puntos» (lo máximo por acertar) y «extra_mas_rapido» (si/no). Los Excel de
@@ -1056,6 +1070,29 @@ function parseExcelSheet(rows, type) {
                 setExtraCell(qConfig, r[8]);
                 break;
             }
+            case 'tabu': {
+                const word = String(r[1] || '').trim();
+                const taboo = String(r[2] == null ? '' : r[2]).split(/[,;\/\n]/).map(t => t.trim()).filter(Boolean).slice(0, 8);
+                const category = String(r[3] || '').trim();
+                if (!word && !taboo.length) break;
+                content = { word: word || undefined, taboo: taboo.length ? taboo : undefined, category: category || undefined };
+                const pic = rounds[roundName].config.pic || (rounds[roundName].config.pic = {});
+                const plain = (v) => String(v == null ? '' : v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const quien = plain(r[4]), turnos = plain(r[5]);
+                if (pic.picMode === undefined && quien) pic.picMode = /ipad|organiz|atril|monitor|fij/.test(quien) ? 'ipad' : 'equipos';
+                if (pic.picTurns === undefined && turnos) pic.picTurns = /coord|manual|mano/.test(turnos) ? 'manual' : 'auto';
+                if (pic.picDrawerPoints === undefined && r[6] !== '' && r[6] != null && isFinite(Number(r[6]))) pic.picDrawerPoints = Math.max(0, Number(r[6]));
+                if (r[7] !== '' && r[7] != null && Number(r[7]) > 0) qConfig.time = Number(r[7]);
+                if (r[8] !== '' && r[8] != null && isFinite(Number(r[8]))) qConfig.basePoints = Number(r[8]);
+                setExtraCell(qConfig, r[9]);
+                break;
+            }
+            case 'otras': {
+                const cell = (v) => String(v == null ? '' : v).trim() || undefined;
+                content = { statement: cell(r[1]), image: cell(r[2]), answer: cell(r[3]), answer_image: cell(r[4]) };
+                if (!content.statement && !content.image && !content.answer && !content.answer_image) content = undefined;
+                break;
+            }
             case 'cancion': {
                 const statement = String(r[1] || '').trim();
                 const answer = String(r[2] || '').trim();
@@ -1203,7 +1240,7 @@ router.post('/games/:id/import-excel', xlsxUpload.single('file'), (req, res) => 
                         roundConfig = { ...roundDefs[roundName].config };
                     } else {
                         // Legacy: build config from first question + fondo_ronda from parser
-                        roundConfig = { time: (type === 'pictionary' || type === 'cifras' || type === 'letras') ? 60 : 30, penalty: 0 };
+                        roundConfig = { time: (type === 'pictionary' || type === 'tabu' || type === 'cifras' || type === 'letras') ? 60 : 30, penalty: 0 };
                         const firstQ = roundData.questions[0];
                         if (firstQ.config) {
                             if (firstQ.config.time) roundConfig.time = firstQ.config.time;

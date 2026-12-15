@@ -1,0 +1,132 @@
+// Ejecutar desde la carpeta del proyecto:  node tools/tests/test-otras.js
+// Arranca su propio servidor con una base de datos temporal (no toca tus datos).
+// Otras pruebas (tipo «otras», pruebas de sala sin iPads): ronda sin preguntas (solo el logo) que
+// se termina desde la presentación, preguntas con instrucciones y/o foto, respuesta (texto y foto)
+// que no llega a iPads ni pantalla hasta «Mostrar respuesta», sin tiempo, sin pulsador, puntos a
+// mano, «siguiente paso», validación, sin aviso de ronda vacía y Excel.
+const { spawn } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+const { io } = require('socket.io-client');
+
+const REPO = path.resolve(__dirname, '..', '..');
+const PORT = 3281;
+const B = `http://127.0.0.1:${PORT}`;
+const DATA = path.join(require('os').tmpdir(), 'gameshow-testdata-otras');
+const PW = 'pruebas-' + require('crypto').randomBytes(6).toString('hex');
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+let server = null, cookie = '';
+const results = [];
+function check(name, ok, info) { results.push(!!ok); console.log((ok ? 'OK   ' : 'FALLO') + ' ' + name + (info !== undefined && !ok ? '  → ' + JSON.stringify(info) : '')); }
+
+async function startServer() {
+    server = spawn(process.execPath, ['server.js'], { cwd: process.env.GAMESHOW_TEST_APP || REPO, env: { ...process.env, PORT: String(PORT), GAMESHOW_DATA_DIR: DATA, ADMIN_PASSWORD: PW }, stdio: ['ignore', 'pipe', 'pipe'] });
+    server.stderr.on('data', d => { const s = String(d); if (!/ExperimentalWarning/.test(s)) process.stdout.write('[srv-err] ' + s); });
+    for (let i = 0; i < 50; i++) { try { if ((await fetch(B + '/ping')).ok) return; } catch {} await wait(200); }
+    throw new Error('el servidor no arrancó');
+}
+async function api(p, opts = {}) {
+    const res = await fetch(B + '/api' + p, { method: opts.method || 'GET', headers: { 'Content-Type': 'application/json', cookie }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    const sc = res.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+    const txt = await res.text(); try { return { status: res.status, data: JSON.parse(txt) }; } catch { return { status: res.status, data: txt }; }
+}
+const connected = (s) => new Promise(r => s.connected ? r() : s.once('connect', r));
+
+(async () => {
+    const QV = require(path.join(REPO, 'public/shared/question-validation.js'));
+    const NS = require(path.join(REPO, 'public/shared/next-step.js'));
+    check('Validación: vale con solo instrucciones, solo foto o solo respuesta; vacía no', QV.isComplete('otras', { statement: 'Haced una fila' }).complete && QV.isComplete('otras', { image: '/uploads/images/a.png' }).complete
+        && QV.isComplete('otras', { answer: 'Sí' }).complete && QV.isComplete('otras', { answer_image: '/uploads/images/b.png' }).complete && !QV.isComplete('otras', {}).complete, QV.isComplete('otras', {}));
+
+    fs.rmSync(DATA, { recursive: true, force: true });
+    await startServer();
+    await api('/auth/login', { method: 'POST', body: { password: PW } });
+    const g = (await api('/games', { method: 'POST', body: { name: 'Sala', status: 'published', access_code: '1234' } })).data;
+    const logo = '/shared/ejemplo-paisaje.svg';
+    const rEmpty = (await api(`/games/${g.id}/rounds`, { method: 'POST', body: { name: 'Patata caliente', type: 'otras', config: { logo } } })).data;
+    const rQ = (await api(`/games/${g.id}/rounds`, { method: 'POST', body: { name: 'Adivina el refrán', type: 'otras', config: { logo } } })).data;
+    await api(`/rounds/${rQ.id}/questions`, { method: 'POST', body: { content: { statement: 'Representad el refrán sin hablar', image: logo, answer: 'A quien madruga, Dios le ayuda', answer_image: '/shared/placeholder-precio.svg' } } });
+    await api(`/rounds/${rQ.id}/questions`, { method: 'POST', body: { content: { statement: 'Última: cantad el himno del equipo' } } });
+    await api(`/games/${g.id}/session`, { method: 'POST', body: {} });
+
+    const d = io(B, { query: { gameId: g.id }, transports: ['websocket'], extraHeaders: { cookie } });
+    d.on('game:director_sync', s => { d.state = s; }); d.on('connect', () => d.emit('director:join'));
+    await connected(d); await wait(400);
+    const cmd = (ev, data = {}) => d.emit(ev, { ...data, at: d.state.director.currentQuestionIdx, round: d.state.director.currentRoundId });
+    const pass = (await api(`/games/${g.id}/join`, { method: 'POST', body: { code: '1234' } })).data.pass;
+    const scr = io(B, { query: { gameId: g.id }, transports: ['websocket'], forceNew: true });
+    scr.on('game:player_sync', s => { scr.sync = s; });
+    await connected(scr); scr.emit('screen:join'); await wait(200);
+    const P = [];
+    for (let i = 0; i < 2; i++) {
+        const p = io(B, { query: { gameId: g.id, deviceId: 'sala' + i, pass }, transports: ['websocket'], forceNew: true });
+        p.on('game:player_sync', s => { p.sync = s; });
+        await connected(p); p.emit('player:register_team', { name: 'Equipo ' + i, deviceId: 'sala' + i }); P.push(p);
+    }
+    await wait(700);
+    const T = d.state.equipos.map(e => e.id);
+    const ds = () => d.state.director;
+
+    // ── Ronda sin preguntas ──
+    d.emit('director:launch_round', { roundId: rEmpty.id }); await wait(300);
+    check('Ronda sin preguntas: se lanza y se ve su logo', ds().phase === 'round_intro' && ds().questions.length === 0 && scr.sync.roundTheme && scr.sync.roundTheme.logo === logo && P[0].sync.roundTheme.logo === logo, { phase: ds().phase, rt: scr.sync.roundTheme });
+    const ns0 = NS.nextStep(d.state);
+    check('Siguiente paso (presentador y Stream Deck): «Terminar ronda»', ns0.ev === 'director:finish_round', ns0);
+    d.emit('director:add_points', { teamId: T[1], points: 200 }); await wait(200);
+    check('Puntos a mano', ds().scores[T[1]] === 200);
+    d.emit('director:finish_round'); await wait(300);
+    check('Se termina la ronda sin preguntas', ds().phase === 'round_end' && (ds().completedRounds || []).includes(rEmpty.id), { phase: ds().phase, played: ds().completedRounds });
+
+    // ── Ronda con preguntas ──
+    d.emit('director:launch_round', { roundId: rQ.id }); await wait(200);
+    d.emit('director:launch_question', { idx: 0 }); await wait(350);
+    const pc = P[0].sync.question.content, sc = scr.sync.question.content;
+    check('Las instrucciones y la foto llegan a la pantalla', sc.statement === 'Representad el refrán sin hablar' && sc.image === logo);
+    check('La respuesta (texto y foto) no llega ni a los iPads ni a la pantalla', !pc.answer && !pc.answer_image && !sc.answer && !sc.answer_image, { pc, sc });
+    check('El coordinador sí la ve', ds().questions[0].content.answer === 'A quien madruga, Dios le ayuda' && ds().questions[0].content.answer_image);
+    check('Sin tiempo', !ds().timer.running && !(ds().timer.total > 0), ds().timer);
+    P[0].emit('pulsar_boton'); await wait(250);
+    check('Sin pulsador', d.state.colaPulsador.length === 0 && !d.state.pulsadorActivo);
+    const ns1 = NS.nextStep(d.state);
+    check('Siguiente paso con respuesta: «Mostrar respuesta»', ns1.ev === 'director:reveal_answer', ns1);
+    const sBefore = JSON.stringify(ds().scores);
+    cmd('director:reveal_answer'); await wait(350);
+    const rc = scr.sync.question.content;
+    check('«Mostrar respuesta»: llega a la pantalla y a los iPads con su foto', ds().phase === 'answer_revealed' && rc.answer === 'A quien madruga, Dios le ayuda' && rc.answer_image === '/shared/placeholder-precio.svg' && P[1].sync.question.content.answer_image === rc.answer_image, rc);
+    check('Mostrar la respuesta no da puntos', JSON.stringify(ds().scores) === sBefore);
+    cmd('director:next_question'); await wait(350);
+    check('Pregunta solo con instrucciones', ds().currentQuestionIdx === 1 && scr.sync.question.content.statement === 'Última: cantad el himno del equipo');
+    const ns2 = NS.nextStep(d.state);
+    check('Siguiente paso sin respuesta, en la última: «Terminar ronda»', ns2.ev === 'director:finish_round', ns2);
+    d.emit('director:add_points', { teamId: T[0], points: 150 }); await wait(200);
+    d.emit('director:finish_round'); await wait(300);
+    check('Puntos a mano y fin de ronda', ds().scores[T[0]] === 150 && ds().phase === 'round_end');
+
+    // ── Revisión de Claude: la ronda sin preguntas no es un aviso ──
+    const tree = (await api(`/games/${g.id}`)).data;
+    const review = require(path.join(REPO, 'routes/claude-review.js'));
+    {
+        const rv = review.reviewGame(tree);
+        const msgs = JSON.stringify(rv);
+        check('Revisar: la prueba de sala sin preguntas no sale como «no tiene preguntas»', !/Patata caliente[^"]*no tiene preguntas/.test(msgs));
+    }
+
+    // ── Excel ──
+    [d, scr, ...P].forEach(s => s.close());
+    const XLSX = require(path.join(REPO, 'node_modules/xlsx'));
+    const ex = XLSX.read(Buffer.from(await (await fetch(B + `/api/games/${g.id}/export-excel`, { headers: { cookie } })).arrayBuffer()));
+    const rows = XLSX.utils.sheet_to_json(ex.Sheets['Otras pruebas'], { header: 1 }).slice(3);
+    check('Exportar: una fila por pregunta con instrucciones, foto, respuesta y foto de la respuesta', rows.length === 2 && rows[0][0] === 'Adivina el refrán' && rows[0][1] === 'Representad el refrán sin hablar' && rows[0][2] === logo && rows[0][3] === 'A quien madruga, Dios le ayuda' && rows[0][4] === '/shared/placeholder-precio.svg', rows);
+    const gx = (await api('/games', { method: 'POST', body: { name: 'Import' } })).data;
+    const fx = new FormData(); fx.append('file', new Blob([XLSX.write(ex, { type: 'buffer', bookType: 'xlsx' })]), 'o.xlsx');
+    const imp = await (await fetch(B + `/api/games/${gx.id}/import-excel`, { method: 'POST', body: fx, headers: { cookie } })).json();
+    const tx = (await api(`/games/${gx.id}`)).data;
+    const rx = (n) => tx.rounds.find(r => r.name === n);
+    check('Importar lo exportado: la ronda sin preguntas (con su logo) y la de dos preguntas', !imp.errors.length && rx('Patata caliente') && rx('Patata caliente').type === 'otras' && rx('Patata caliente').questions.length === 0 && rx('Patata caliente').config.logo === logo
+        && rx('Adivina el refrán').questions.length === 2 && rx('Adivina el refrán').questions[0].content.answer_image === '/shared/placeholder-precio.svg' && !rx('Adivina el refrán').questions[1].content.answer, { imp, rounds: tx.rounds.map(r => [r.name, r.type, r.questions.length, r.config]) });
+
+    server.kill();
+    const failed = results.filter(x => !x).length;
+    console.log(`\n${results.length - failed}/${results.length} pruebas superadas`);
+    process.exit(failed ? 1 : 0);
+})().catch(e => { console.error('ERROR', e); if (server) server.kill(); process.exit(1); });

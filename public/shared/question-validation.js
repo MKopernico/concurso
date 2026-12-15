@@ -86,6 +86,16 @@
         if (!nonEmpty(c.word)) missing.push('word');
         break;
       }
+      case 'tabu': {
+        // Palabra obligatoria; las prohibidas son opcionales (lo normal, 4 o 5)
+        if (!nonEmpty(c.word)) missing.push('word_tabu');
+        break;
+      }
+      case 'otras': {
+        // Otras pruebas: todo es opcional, pero una pregunta vacía no enseña nada
+        if (!nonEmpty(c.statement) && !nonEmpty(c.image) && !nonEmpty(c.answer) && !nonEmpty(c.answer_image)) missing.push('otras_any');
+        break;
+      }
       case 'letras': {
         // De 4 a 12 letras (A-Z y Ñ)
         var ls = Array.isArray(c.letters) ? c.letters : [];
@@ -149,6 +159,8 @@
     subs: 'subpreguntas (mínimo 1)',
     sub_items: 'cada subpregunta con su texto y su respuesta',
     word: 'palabra a dibujar',
+    word_tabu: 'palabra a adivinar',
+    otras_any: 'instrucciones, foto o respuesta',
     target: 'número objetivo',
     numbers: 'números (de 2 a 7)',
     letters: 'letras (de 4 a 12)'
@@ -184,12 +196,12 @@
   // en Respuesta abierta el bonus era el premio al que más acierta, que ahora es el extra.
   var DEFAULT_POINTS = 500;
   var EXTRA_RATIO = 0.1;
-  var BASE_ONLY_TYPES = { pulsador: 1, ruleta: 1, imagen: 1, imagen_fija: 1, cancion: 1, aclara: 1, karaoke: 1, abierta: 1 };
+  var BASE_ONLY_TYPES = { pulsador: 1, ruleta: 1, imagen: 1, imagen_fija: 1, cancion: 1, aclara: 1, karaoke: 1, abierta: 1, otras: 1 };
   function present(v) { return v !== null && v !== undefined && v !== '' && !isNaN(Number(v)); }
   // Pictionary sin tiempo (tiempo 0 en la ronda y la pregunta sin el suyo) tampoco usaba el bonus
   function usedBonus(type, qc, rc) {
     if (BASE_ONLY_TYPES[type]) return false;
-    if (type === 'pictionary') return Number(qc && qc.time) > 0 || !(present(rc && rc.time) && Number(rc.time) === 0);
+    if (type === 'pictionary' || type === 'tabu') return Number(qc && qc.time) > 0 || !(present(rc && rc.time) && Number(rc.time) === 0);
     return true;
   }
   function legacyTotal(type, qc, rc, base, bonus) {

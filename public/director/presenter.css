@@ -159,3 +159,9 @@ body.pv-on.pv-panel .layout { padding-top: calc(60px + env(safe-area-inset-top))
     .pv-actions { width: min(40%, 400px); border-top: 0; border-left: 1px solid var(--border); justify-content: flex-end; }
     .pv-actions .pv-sec { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 }
+
+/* Tabú: prohibidas en la chuleta y el botón grande de «¡Tabú!» */
+.pv-tabu { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pv-tabu span { padding: 3px 10px; border-radius: 6px; background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.5); color: #fecaca; font-size: 16px; text-decoration: line-through; text-decoration-color: rgba(239,68,68,.8); }
+.pv-tabu-card { text-align: center; }
+.pv-tabu-btn { width: 100%; font-size: clamp(26px, 5vw, 40px) !important; padding: 18px 20px !important; }

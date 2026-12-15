@@ -87,6 +87,13 @@ const TYPES = {
         example: { word: 'Faro', category: 'Lugares' },
         tips: 'Palabras dibujables (objetos, animales, acciones) acordes a la edad. Config de ronda: picMode "equipos" (cada palabra la dibuja un equipo en su iPad) o "ipad" (una pizarra fija); picTurns "auto"|"manual"; picDrawerPoints (puntos al que dibuja si aciertan). Tiempo por palabra: 60 s.',
     },
+    tabu: {
+        label: 'Tabú',
+        what: 'Una palabra por pregunta que alguien explica sin decir las palabras prohibidas; los demás adivinan con el pulsador. Si acierta alguien, suman el que acierta y el equipo que explica. Si quien explica dice una prohibida, el coordinador pulsa «¡Tabú!»: se acaba la palabra y ese equipo pierde lo que habría ganado.',
+        content: '{ word: "palabra", taboo: ["prohibida 1", …] (lo normal, 4 o 5), category?: "categoría visible" }',
+        example: { word: 'Nieve', taboo: ['Blanco', 'Frío', 'Invierno', 'Copo', 'Esquí'], category: 'Naturaleza' },
+        tips: 'Las prohibidas, las palabras que más ayudarían a explicarla (no sinónimos rebuscados). Config de ronda: picMode "equipos" (explica un equipo desde su iPad; los demás pulsan) o "ipad" (lee una persona de la organización desde un iPad fijo; pulsan todos y nadie pierde con «¡Tabú!»); picTurns "auto"|"manual"; picDrawerPoints (puntos para quien explica si aciertan y lo que pierde con «¡Tabú!»; sin poner, la mitad de los puntos). Tiempo por palabra: 60 s.',
+    },
     letras: {
         label: 'Letras (la palabra más larga)',
         what: 'Unas letras (4-12) y gana la palabra válida más larga del diccionario usando cada letra una vez.',
@@ -100,6 +107,13 @@ const TYPES = {
         content: '{ target: número, numbers: [2-7 números], useAll?: false } o, para que los invente la app, { level: "facil"|"medio"|"dificil" }',
         example: { level: 'medio' },
         tips: 'Mejor { level }: siempre tiene solución exacta. Fácil = 4 números y objetivo de 2 cifras (primaria); difícil = como en la tele.',
+    },
+    otras: {
+        label: 'Otras pruebas',
+        what: 'Pruebas que se juegan en la sala sin iPads (patata caliente, adivina el refrán, mímica…) o fuera del programa. La ronda es la prueba: sale en el menú con su logo y, al lanzarla, en la pantalla. Cada pregunta (de 0 a N) enseña unas instrucciones o una foto, y la respuesta (texto y/o foto) queda oculta hasta «Mostrar respuesta». Sin pulsador ni cuenta atrás: los puntos los da el coordinador a mano.',
+        content: '{ statement?: "instrucciones o enunciado", image?: "/uploads/images/…", answer?: "respuesta", answer_image?: "/uploads/images/… (foto de la respuesta)" } (al menos uno)',
+        example: { statement: 'Refrán 3: «A quien madruga…»', answer: 'Dios le ayuda' },
+        tips: 'Pon el logo de cada prueba en su ronda (config.logo): así cada prueba de sala sale con el suyo sin gastar tipos. Una ronda sin preguntas vale (solo se ve el logo): no la rellenes con preguntas vacías. Un refrán, una pista o una ronda de mímica por pregunta.',
     },
     karaoke: {
         label: 'Karaoke',
@@ -158,7 +172,7 @@ Cada vez que crees un juego, lo pases desde otro documento o lo revises, termina
 - Duración orientativa: una pregunta de multirespuesta o Precio ≈ 1 min en directo; pulsador ≈ 40 s; Boom, Identidad, Cifras, Letras ≈ 2 min; Respuesta abierta ≈ 4-6 min; Pictionary ≈ 1,5 min por palabra.
 - Un juego de 1 hora suele tener 5-7 rondas de 4-8 preguntas, alternando tipos tranquilos (multirespuesta) con tipos de pulsador o movimiento.
 - Contenido: no repitas preguntas ni respuestas correctas (la sala se da cuenta), comprueba los datos que no vengan del usuario y avísale de los dudosos o contradictorios en vez de inventar. Si te pide dificultad creciente, ordena de fácil a difícil dentro de cada ronda (y de ronda en ronda).
-- Pruebas que se juegan fuera de la app (en sala) pero que deben salir en la escaleta con su logo: una ronda con UNA pregunta de «imagen_fija» con buzzer_enabled: false (la imagen puede ser el propio logo). El logo de prueba va por tipo (theme.types), así que si hay varias de estas, usa para cada una un tipo distinto que no se use en el juego, con una sola pregunta sencilla (p. ej. «pulsador» con la regla como enunciado). Una ronda sin preguntas da aviso.`;
+- Pruebas que se juegan fuera de la app (en sala, sin iPads) pero que deben salir en la escaleta con su logo: una ronda de tipo «otras» por prueba, con su logo en la ronda (config.logo, que manda sobre el logo del tipo). Puede no tener preguntas (solo se ve el logo) o tener una por paso, con instrucciones y respuesta opcionales (texto y/o foto). No uses «imagen_fija» ni otros tipos para esto.`;
 
 const POINTS = `# Puntos
 

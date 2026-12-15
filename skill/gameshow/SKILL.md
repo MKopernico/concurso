@@ -31,8 +31,9 @@ Si el encargo es claro (por ejemplo «duplica la Batidora X y añade una ronda d
 3. La copia **hereda la fecha, el código de acceso y la nota interna** del original. Pon la fecha del evento si te la han dado (`editar_juego`); si no, llévalo al informe.
 4. Añade **solo** las pruebas personalizadas que te indiquen (`crear_ronda` con sus preguntas) y colócalas donde diga el usuario (`ordenar_rondas`); si no lo dice, al final y avísalo en el informe.
 5. **El logo de prueba va por tipo**: si la prueba nueva es de un tipo que ya usa otra prueba del juego (por ejemplo, pulsador = Trivial), saldrá con ese logo. Avísalo en el informe y pregunta si hay logo propio.
-6. Lo que no se pide no se añade: **ni sintonías, ni bonos, ni rondas de prueba o de ejemplo**. Si crees que harían falta, pregúntalo o propónlo en el informe.
-7. Si piden quitar pruebas del juego base, confirma antes **la lista completa de las que se quedan**.
+6. **Pruebas que se juegan en la sala, sin iPads** (patata caliente, adivina el refrán, juegos propios…): una ronda de tipo «otras» (Otras pruebas) por prueba, con su logo en la ronda (`config.logo`). Puede ir sin preguntas (solo el logo) o con una pregunta por paso (instrucciones y respuesta opcionales, texto y foto). Nada de imagen fija para esto.
+7. Lo que no se pide no se añade: **ni sintonías, ni bonos, ni rondas de prueba o de ejemplo**. Si crees que harían falta, pregúntalo o propónlo en el informe.
+8. Si piden quitar pruebas del juego base, confirma antes **la lista completa de las que se quedan**.
 
 ## 3. Pasar un PPT de Google Drive a juego
 

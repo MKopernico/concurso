@@ -99,7 +99,7 @@ async function call(name, args = {}) {
 
     // ── Guía
     const g1 = await call('guia');
-    check('Guía completa: los 15 tipos, puntos y tema', ['multirespuesta', 'pulsador', 'precio', 'boom', 'ruleta', 'imagen', 'aclara', 'imagen_fija', 'cancion', 'identidad', 'abierta', 'pictionary', 'letras', 'cifras', 'karaoke'].every(t => g1.text.includes(`"${t}"`)) && /# Puntos/.test(g1.text) && /# Tema/.test(g1.text));
+    check('Guía completa: los 17 tipos, puntos y tema', ['multirespuesta', 'pulsador', 'precio', 'boom', 'ruleta', 'imagen', 'aclara', 'imagen_fija', 'cancion', 'identidad', 'abierta', 'pictionary', 'tabu', 'letras', 'cifras', 'otras', 'karaoke'].every(t => g1.text.includes(`"${t}"`)) && /# Puntos/.test(g1.text) && /# Tema/.test(g1.text));
     const g2 = await call('guia', { seccion: 'cifras' });
     check('Guía de un tipo', /Cifras/.test(g2.text) && g2.text.length < 1500, g2.text);
 
@@ -126,16 +126,19 @@ async function call(name, args = {}) {
         { name: 'Dibuja', type: 'pictionary', config: { picMode: 'pizarra', picDrawerPoints: 50 }, questions: [{ content: { word: 'Faro', category: 'Lugares' } }] },
         { name: 'Letras', type: 'letras', questions: [{ content: { count: 9 } }, { content: { letters: 'a e r t s o l m' } }] },
         { name: 'Cifras', type: 'cifras', questions: [{ content: { level: 'medio' } }, { content: { target: 100, numbers: [25, 4, 7, 3] } }] },
+        { name: 'Tabú', type: 'tabu', config: { picMode: 'organizacion' }, questions: [{ content: { word: 'Playa', taboo: 'ola; sal / arena', category: 'Lugares' } }] },
+        { name: 'Adivina el refrán', type: 'otras', config: { logo: IMG }, questions: [{ content: { statement: 'Representadlo sin hablar', answer: 'A quien madruga…', answer_image: IMG } }] },
+        { name: 'Patata caliente', type: 'otras', config: { logo: IMG } },
         { name: 'Canta', type: 'karaoke', questions: [{ content: { lyrics: 'Línea 1\n---\nLínea 2', numColors: 2, colors: ['rojo', 'azul'] } }] },
     ];
     const gamesBefore = (await api('/games')).data.length;
     const cg = await call('crear_juego', { name: 'Fiesta fin de curso', date: '2026-06-20', access_code: '1234', theme: { primaryColor: '#ff3366', backgroundType: 'gradient', backgroundGradient: 'sunset', types: { pulsador: { logo: IMG } } }, rounds });
-    check('crear_juego con los 15 tipos de una vez', cg.json && cg.json.ok && cg.json.rounds === 15 && cg.json.questions === 18 && cg.json.status === 'draft', cg.text);
+    check('crear_juego con los 17 tipos de una vez (y una prueba de sala sin preguntas)', cg.json && cg.json.ok && cg.json.rounds === 18 && cg.json.questions === 20 && cg.json.status === 'draft', cg.text);
     const GID = cg.json && cg.json.game_id;
     const tree = (await call('ver_juego', { game_id: GID })).json;
     const R = (name) => tree.rounds.find(r => r.name === name);
     const Q = (name, i = 0) => R(name).questions[i].content;
-    check('ver_juego: rondas en orden, con ids y posiciones', tree.rounds.length === 15 && tree.rounds[0].name === 'Cultura' && tree.rounds[14].position === 15 && tree.rounds.every(r => r.id && r.questions.every(q => q.id)), tree.rounds.map(r => r.name));
+    check('ver_juego: rondas en orden, con ids y posiciones', tree.rounds.length === 18 && tree.rounds[0].name === 'Cultura' && tree.rounds[14].position === 15 && tree.rounds.every(r => r.id && r.questions.every(q => q.id)), tree.rounds.map(r => r.name));
     check('El juego queda en borrador y marcado como creado por Claude', tree.status === 'draft' && tree.created_by === 'claude' && tree.access_code === '1234');
     check('Config de ronda: lo pedido + lo de por defecto', R('Cultura').config.time === 20 && R('Cultura').config.points === 300 && R('Cultura').config.fastestExtra === true && R('Rápidas').config.time === 0 && R('Letras').config.time === 60, [R('Cultura').config, R('Rápidas').config]);
     check('Pregunta suelta (sin «content») también vale; correct suelto → lista', Q('Cultura', 1).statement === 'Pregunta suelta sin «content»' && JSON.stringify(Q('Cultura', 1).correct) === '[0]', Q('Cultura', 1));
@@ -147,6 +150,8 @@ async function call(name, args = {}) {
     check('Adivina la imagen: medidas de la foto y cuadrícula calculada', qi.image_width === 400 && qi.image_height === 200 && qi.grid_cols * qi.grid_rows >= 24 && qi.grid_cols > qi.grid_rows, qi);
     check('Aclara: efecto, modo y duración normalizados', Q('Aclara').effect === 'blur' && Q('Aclara').mode === 'manual' && Q('Aclara').duration === 600, Q('Aclara'));
     check('Imagen fija sin pulsador y canción con caos 0-100', Q('Fija').buzzer_enabled === false && Q('Canción').initial_chaos === 100, [Q('Fija'), Q('Canción')]);
+    check('Tabú: prohibidas sueltas → lista; organización; puntos del que explica sin poner (la mitad) y 60 s', JSON.stringify(Q('Tabú').taboo) === '["ola","sal","arena"]' && R('Tabú').config.picMode === 'ipad' && R('Tabú').config.picDrawerPoints === undefined && R('Tabú').config.time === 60, [Q('Tabú'), R('Tabú').config]);
+    check('Otras pruebas: sin tiempo, con su logo, respuesta con foto y ronda sin preguntas', R('Adivina el refrán').config.time === 0 && R('Adivina el refrán').config.logo === IMG && Q('Adivina el refrán').answer_image === IMG && R('Patata caliente').questions.length === 0, [R('Adivina el refrán').config, Q('Adivina el refrán')]);
     check('Identidad: lados en texto suelto → { text }', Q('Parejas').pairs[0].left.text === 'Francia' && Q('Parejas').pairs[1].left.image === IMG, Q('Parejas'));
     check('Abierta: otras válidas en lista → texto con «/»', Q('Lo sabe').subs[0].alts === 'Miguel de Cervantes / El manco de Lepanto' && Q('Lo sabe').time === 60, Q('Lo sabe'));
     check('Pictionary: modo pizarra y puntos al que dibuja', R('Dibuja').config.picMode === 'ipad' && R('Dibuja').config.picDrawerPoints === 50 && R('Dibuja').config.picTurns === 'auto', R('Dibuja').config);
@@ -198,14 +203,14 @@ async function call(name, args = {}) {
     check('No se cambia el tipo de una ronda con preguntas', (await call('editar_ronda', { round_id: rid, type: 'pulsador' })).error);
     const nr = await call('crear_ronda', { game_id: GID, name: 'Primera', type: 'pulsador', position: 1, questions: [{ content: { statement: 'a', answer: 'b' } }] });
     t = (await call('ver_juego', { game_id: GID })).json;
-    check('crear_ronda en la posición 1 corre las demás', nr.json && t.rounds[0].id === nr.json.round_id && t.rounds[1].name === 'Cultura' && t.rounds.length === 16, t.rounds.slice(0, 3).map(r => r.name));
+    check('crear_ronda en la posición 1 corre las demás', nr.json && t.rounds[0].id === nr.json.round_id && t.rounds[1].name === 'Cultura' && t.rounds.length === 19, t.rounds.slice(0, 3).map(r => r.name));
     const ids = t.rounds.map(r => r.id);
     check('ordenar_rondas sin todas las rondas → error', (await call('ordenar_rondas', { game_id: GID, order: ids.slice(1) })).error);
     await call('ordenar_rondas', { game_id: GID, order: [...ids.slice(1), ids[0]] });
     t = (await call('ver_juego', { game_id: GID })).json;
-    check('ordenar_rondas cambia la escaleta', t.rounds[15].id === ids[0] && t.rounds[0].name === 'Cultura');
+    check('ordenar_rondas cambia la escaleta', t.rounds[18].id === ids[0] && t.rounds[0].name === 'Cultura');
     const dr = await call('borrar_ronda', { round_id: ids[0] });
-    check('borrar_ronda', dr.json && dr.json.deleted_questions === 1 && (await call('ver_juego', { game_id: GID })).json.rounds.length === 15);
+    check('borrar_ronda', dr.json && dr.json.deleted_questions === 1 && (await call('ver_juego', { game_id: GID })).json.rounds.length === 18);
 
     // ── Preguntas
     const cult = R('Cultura').id;
@@ -246,7 +251,7 @@ async function call(name, args = {}) {
     check('Juego en directo → no se edita (y dice por qué)', blocked.error && /en directo/.test(blocked.text) && /duplicar_juego/.test(blocked.text), blocked.text);
     check('…ni se le añaden preguntas', (await call('crear_preguntas', { round_id: cult, questions: [{ content: { statement: 'a', options: ['a', 'b'], correct: [0] } }] })).error);
     const dup = await call('duplicar_juego', { game_id: GID, name: 'Fiesta (versión B)' });
-    check('…pero sí se puede duplicar', dup.json && dup.json.ok && dup.json.rounds === 15 && dup.json.name === 'Fiesta (versión B)', dup.text);
+    check('…pero sí se puede duplicar', dup.json && dup.json.ok && dup.json.rounds === 18 && dup.json.name === 'Fiesta (versión B)', dup.text);
     const dupTree = (await call('ver_juego', { game_id: dup.json.game_id })).json;
     check('La copia es un borrador de Claude con el mismo contenido', dupTree.status === 'draft' && dupTree.created_by === 'claude' && dupTree.rounds[0].questions.length === 2 && !dupTree.live);
     d.close(); await wait(400);

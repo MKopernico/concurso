@@ -48,6 +48,8 @@ function nextStep(st, rounds) {
     const cola = st.colaPulsador || [];
     switch (ds.phase) {
         case 'round_intro':
+            // Otras pruebas sin preguntas: solo el logo; se juega en la sala y se termina
+            if (type === 'otras' && !(ds.questions || []).length) return step('Terminar ronda', 'director:finish_round');
             return step('Empezar ronda', 'director:start_round');
         case 'question': {
             if (type === 'karaoke') return none('Karaoke: en el coordinador');
@@ -60,13 +62,18 @@ function nextStep(st, rounds) {
                 if (s === 'correcting') return step('Revelar', 'director:abierta_reveal');
             }
             if (OPEN_FIRST[type] && !ds.optionsRevealed && !(type === 'letras' && ds.letras)) return step(OPEN_FIRST[type], 'director:reveal_options');
-            if (type === 'pictionary' && ds.pictionary && ds.pictionary.step === 'setup') {
-                if (ds.pictionary.mode !== 'ipad' && !ds.pictionary.drawer) return none('Elige quién dibuja');
-                return step('Empezar a dibujar', 'director:pic_start');
+            if ((type === 'pictionary' || type === 'tabu') && ds.pictionary && ds.pictionary.step === 'setup') {
+                if (ds.pictionary.mode !== 'ipad' && !ds.pictionary.drawer) return none(type === 'tabu' ? 'Elige quién explica' : 'Elige quién dibuja');
+                return step(type === 'tabu' ? 'Empezar a explicar' : 'Empezar a dibujar', 'director:pic_start');
+            }
+            // Otras pruebas: «Mostrar respuesta» si la tiene; si no, a la siguiente
+            if (type === 'otras' && !c.answer && !c.answer_image) {
+                if (ds.currentQuestionIdx >= (ds.questions || []).length - 1) return step('Terminar ronda', 'director:finish_round');
+                return step('Siguiente pregunta', 'director:next_question');
             }
             // Ruleta: primero se enseña el panel en la sala (también abre el pulsador), como en el coordinador
             if (type === 'ruleta' && !ds.roulettePanelVisible && !ds.buzzerWinner && !cola.length) return step('Mostrar panel', 'director:show_roulette_panel');
-            if (BUZZ.has(type) || type === 'pictionary') {
+            if (BUZZ.has(type) || type === 'pictionary' || type === 'tabu') {
                 if (cola.length) return none(cola[0].nombre || 'Un equipo', 'Pulsó · ✓ o ✗');
                 if (!st.pulsadorActivo && !ds.buzzerWinner) return step('Abrir pulsador', 'director:open_buzzer');
                 return step('Mostrar respuesta', 'director:reveal_answer');

@@ -171,7 +171,7 @@ const dialPush = (ctx, action) => sdSend({ event: 'dialDown', action: P + action
     sdSend({ event: 'sendToPlugin', action: P + 'status', context: 'k0', payload: { type: 'check' } });
     await until(() => sd.pi.some(p => p.checked), 8000);
     const chk = sd.pi.filter(p => p.checked).pop();
-    check('«Comprobar conexión»: vuelve a conectar y dice cómo va, con la versión del complemento', chk && chk.status.ok && chk.status.gameName === 'Juego del Deck' && chk.version === '1.0.1' && chk.update === null, chk && { status: chk.status.code, version: chk.version, update: chk.update });
+    check('«Comprobar conexión»: vuelve a conectar y dice cómo va, con la versión del complemento', chk && chk.status.ok && chk.status.gameName === 'Juego del Deck' && chk.version === '1.0.2' && chk.update === null, chk && { status: chk.status.code, version: chk.version, update: chk.update });
     await until(() => /Juego del Deck/.test(textOf('k0')), 6000);
     {
         const { newer, short } = require(path.join(REPO, 'streamdeck', 'src', 'version.js'));

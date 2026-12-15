@@ -9,9 +9,9 @@ const PREFIX = 'com.kopernico.gameshow.';
 const TYPE_LABELS = {
     multirespuesta: 'Multirespuesta', pulsador: 'Pulsador', precio: 'Precio justo', imagen: 'Adivina imagen', cancion: 'Adivina canción',
     boom: 'Boom', ruleta: 'Ruleta', imagen_fija: 'Imagen fija', aclara: 'Imagen que se aclara', identidad: 'Identidad',
-    abierta: 'Respuesta abierta', pictionary: 'Pictionary', cifras: 'Cifras', letras: 'Letras', karaoke: 'Karaoke',
+    abierta: 'Respuesta abierta', pictionary: 'Pictionary', tabu: 'Tabú', cifras: 'Cifras', letras: 'Letras', karaoke: 'Karaoke', otras: 'Otras pruebas',
 };
-const NO_TIMER = new Set(['pulsador', 'imagen', 'karaoke', 'ruleta', 'imagen_fija', 'cancion', 'aclara']);
+const NO_TIMER = new Set(['pulsador', 'imagen', 'karaoke', 'ruleta', 'imagen_fija', 'cancion', 'aclara', 'otras']);
 
 const ds = (c) => (c.st && c.st.director) || null;
 const inQuestion = (c) => { const d = ds(c); return !!d && (d.phase === 'question' || d.phase === 'answer_revealed'); };

@@ -310,6 +310,9 @@ const EXAMPLE_ROUNDS = [
     ['Ejemplo · Pictionary', 'pictionary', 60, 500, 'si', 0, '', ''],
     ['Ejemplo · Cifras', 'cifras', 60, 500, 'si', 0, '', ''],
     ['Ejemplo · Letras', 'letras', 60, 500, 'si', 0, '', ''],
+    ['Ejemplo · Tabú', 'tabu', 60, 500, 'si', 0, '', ''],
+    ['Ejemplo · Patata caliente', 'otras', '', '', '', 0, '', ''],
+    ['Ejemplo · Adivina el refrán', 'otras', '', '', '', 0, '', ''],
 ];
 const EXAMPLE_ROWS = {
     multirespuesta: [['Ejemplo · Multirespuesta', '¿Cuál es el río más largo de la península ibérica?', 'Ebro', 'Tajo', 'Duero', 'Guadalquivir', '', '2', 'El Tajo mide unos 1.007 km.', 20, 500, 'si', 0]],
@@ -344,6 +347,15 @@ const EXAMPLE_ROWS = {
         ['Ejemplo · Pictionary', 'Torre Eiffel', 'Monumentos', 'equipo', 'auto', 50],
         ['Ejemplo · Pictionary', 'Paraguas', 'Objetos'],
         ['Ejemplo · Pictionary', 'Cepillarse los dientes', 'Acciones'],
+    ],
+    tabu: [
+        ['Ejemplo · Tabú', 'Nieve', 'blanco, frío, invierno, copo, esquí', 'Naturaleza', 'equipo', 'auto', 250],
+        ['Ejemplo · Tabú', 'Bicicleta', 'pedal, rueda, montar, sillín, ciclista', 'Objetos'],
+    ],
+    // «Patata caliente» va sin preguntas (solo su logo): sale de la hoja Rondas
+    otras: [
+        ['Ejemplo · Adivina el refrán', 'Refrán 1: «A quien madruga…»', '', 'Dios le ayuda', ''],
+        ['Ejemplo · Adivina el refrán', 'Refrán 2: «Más vale pájaro en mano…»', '', 'que ciento volando', EJ_IMG],
     ],
 };
 

@@ -429,7 +429,7 @@ function getQuestionConfig(state) {
     return {
         // Respuesta abierta: la cuenta atrás es de la pregunta y es opcional (0 = sin cuenta atrás)
         time: (ds.currentRound && ds.currentRound.type === 'abierta') ? abiertaTime(q)
-            : (ds.currentRound && ds.currentRound.type === 'pictionary') ? picTimeOf(ds) // 0 = sin tiempo
+            : isPicRound(ds) ? picTimeOf(ds) // 0 = sin tiempo (Pictionary y Tabú)
             : (ds.currentRound && ds.currentRound.type === 'cifras') ? cifrasTime(ds) // 0 = sin tiempo
             : (ds.currentRound && ds.currentRound.type === 'letras') ? letrasTime(ds)
             : (qCfg.time || rCfg.time || 30),
@@ -486,7 +486,14 @@ function aclaraView(ds) {
 //   a quién le toca) | 'manual' (lo elige el coordinador), picDrawerPoints: puntos para el equipo
 //   que dibuja cuando alguien acierta (0 = nada). El tiempo (0 = sin tiempo) se para mientras
 //   responde quien ha pulsado.
-// ds.pictionary = { step: 'setup' (aún sin la palabra) | 'drawing', mode, drawer, drawerPts, pausedByBuzz }
+// ds.pictionary = { step: 'setup' (aún sin la palabra) | 'drawing', mode, drawer, drawerPts, pausedByBuzz, tabu? }
+// Tabú (tipo `tabu`) usa este mismo motor sin pizarra: content = { word, taboo: [..], category? };
+// quien explica ve la palabra y las prohibidas (pic:word) y, en modo 'ipad', lee una persona de la
+// organización desde el iPad fijo (atril). «¡Tabú!» (director:pic_tabu) anula la palabra y resta al
+// equipo que explicaba lo que habría ganado (picDrawerPoints).
+const PIC_TYPES = new Set(['pictionary', 'tabu']);
+function isPicType(t) { return PIC_TYPES.has(t); }
+function isPicRound(ds) { return !!(ds.currentRound && PIC_TYPES.has(ds.currentRound.type)); }
 // Los trazos no van en el estado general (se envía entero con cada cambio): viven en state._pic
 // y viajan aparte (pic:chunk / pic:op / pic:full) solo a pantallas y coordinadores.
 const PIC_MAX_POINTS = 150000;   // números (x,y) por dibujo: de sobra para un minuto dibujando
@@ -497,7 +504,10 @@ function picCfg(ds) {
     return {
         mode: rc.picMode === 'ipad' ? 'ipad' : 'equipos',
         turns: rc.picTurns === 'manual' ? 'manual' : 'auto',
-        drawerPoints: Math.max(0, Math.round(Number(rc.picDrawerPoints) || 0)),
+        // Tabú sin el dato: la mitad de los puntos de la ronda (lo que gana quien explica y lo que pierde con «¡Tabú!»)
+        drawerPoints: (ds.currentRound && ds.currentRound.type === 'tabu' && (rc.picDrawerPoints === undefined || rc.picDrawerPoints === null || rc.picDrawerPoints === ''))
+            ? Math.round(QV.roundPoints('tabu', rc) / 2)
+            : Math.max(0, Math.round(Number(rc.picDrawerPoints) || 0)),
     };
 }
 function picTimeOf(ds) {
@@ -548,7 +558,7 @@ function picMarkDrawn(state, teamId) {
 function initPictionaryState(state) {
     const ds = state.director;
     const q = ds.questions[ds.currentQuestionIdx];
-    if (!(ds.currentRound && ds.currentRound.type === 'pictionary' && q)) { ds.pictionary = null; return; }
+    if (!(isPicRound(ds) && q)) { ds.pictionary = null; return; }
     const cfg = picCfg(ds);
     ds.pictionary = {
         step: 'setup', mode: cfg.mode, drawerPts: 0, pausedByBuzz: false,
@@ -580,7 +590,8 @@ function sendPicWord(socket, state) {
     if (!socket || !p || ds.phase !== 'question' || p.step !== 'drawing') return;
     const q = ds.questions[ds.currentQuestionIdx];
     const c = (q && q.content) || {};
-    socket.emit('pic:word', { k: questionKeyOf(ds), word: String(c.word || ''), category: String(c.category || '') });
+    const taboo = Array.isArray(c.taboo) ? c.taboo.map(t => String(t || '').trim()).filter(Boolean) : [];
+    socket.emit('pic:word', { k: questionKeyOf(ds), word: String(c.word || ''), category: String(c.category || ''), taboo, tabu: ds.currentRound.type === 'tabu' });
 }
 function picDrawerName(state) {
     const p = state.director.pictionary;
@@ -980,7 +991,7 @@ function rememberResume(state) {
 }
 
 // Pruebas sin temporizador (el coordinador las cierra a mano)
-const NO_TIMER_TYPES = new Set(['pulsador', 'imagen', 'karaoke', 'ruleta', 'imagen_fija', 'cancion', 'aclara']);
+const NO_TIMER_TYPES = new Set(['pulsador', 'imagen', 'karaoke', 'ruleta', 'imagen_fija', 'cancion', 'aclara', 'otras']);
 // Registro de acciones del coordinador y de los bonos (ds.bonoLog, se guarda con la partida).
 // Cada entrada lleva la hora y en qué ronda/pregunta ocurrió; se conservan las 1000 últimas.
 const LOG_MAX = 1000;
@@ -998,7 +1009,7 @@ function teamName(state, id) { const e = state.equipos.find(x => x.id === id); r
 
 function isNoTimerRound(ds) {
     if (ds.currentRound && ds.currentRound.type === 'abierta') return !abiertaTime(ds.questions[ds.currentQuestionIdx]);
-    if (ds.currentRound && ds.currentRound.type === 'pictionary') return !picTimeOf(ds);
+    if (isPicRound(ds)) return !picTimeOf(ds);
     if (ds.currentRound && ds.currentRound.type === 'cifras') return !cifrasTime(ds);
     if (ds.currentRound && ds.currentRound.type === 'letras') return !letrasTime(ds);
     return !!(ds.currentRound && NO_TIMER_TYPES.has(ds.currentRound.type));
@@ -1062,7 +1073,7 @@ function finalizeQuestion(state) {
     if (q) {
         if (!ds.questionResults) ds.questionResults = {};
         ds.questionResults[q.id] = { answers: ds.answers, lastQuestionScores: ds.lastQuestionScores, identidad: ds.identidad, abierta: ds.abierta || undefined, cifras: ds.cifras || undefined, letras: ds.letras || undefined,
-            pictionary: ds.pictionary ? { mode: ds.pictionary.mode, drawer: ds.pictionary.drawer, drawerPts: ds.pictionary.drawerPts || 0 } : undefined,
+            pictionary: ds.pictionary ? { mode: ds.pictionary.mode, drawer: ds.pictionary.drawer, drawerPts: ds.pictionary.drawerPts || 0, tabu: !!ds.pictionary.tabu } : undefined,
             buzzerWinner: ds.buzzerWinner || null, buzzerPoints: ds.buzzerPoints || 0, buzzerFailed: (ds.buzzerFailed || []).slice() };
     }
     return true;
@@ -1086,9 +1097,9 @@ function restoreQuestionResult(state) {
     ds.buzzerFailed = r.buzzerFailed || [];
     if (ds.currentRound && ds.currentRound.type === 'aclara') ds.aclara = { level: 1, running: false, since: 0, rate: 1 / 30 };
     // Pictionary ya jugado: quién dibujó y el dibujo tal cual quedó (si el servidor aún lo recuerda)
-    if (ds.currentRound && ds.currentRound.type === 'pictionary') {
+    if (isPicRound(ds)) {
         const rp = r.pictionary || {};
-        ds.pictionary = { step: 'drawing', mode: rp.mode || picCfg(ds).mode, drawer: rp.drawer || null, drawerPts: rp.drawerPts || 0, pausedByBuzz: false };
+        ds.pictionary = { step: 'drawing', mode: rp.mode || picCfg(ds).mode, drawer: rp.drawer || null, drawerPts: rp.drawerPts || 0, pausedByBuzz: false, tabu: !!rp.tabu };
         const b = picBoard(state);
         const saved = state._picDrawings && state._picDrawings.get(q.id);
         if (b) { b.strokes = saved || []; b.seq = 1; b.size = b.strokes.reduce((n, s) => n + s.p.length, 0); }
@@ -1406,7 +1417,7 @@ function autoScoreBoom(state) {
     }
 }
 
-const BUZZER_RESULT_TYPES = new Set(['pulsador', 'ruleta', 'imagen', 'imagen_fija', 'cancion', 'aclara', 'pictionary']);
+const BUZZER_RESULT_TYPES = new Set(['pulsador', 'ruleta', 'imagen', 'imagen_fija', 'cancion', 'aclara', 'pictionary', 'tabu']);
 function computeLastQuestionScores(state) {
     const ds = state.director;
     const q = ds.questions[ds.currentQuestionIdx];
@@ -1484,10 +1495,12 @@ function computeLastQuestionScores(state) {
         if (ds.buzzerWinner && !results[ds.buzzerWinner]) {
             results[ds.buzzerWinner] = { answer: 'Acertó al pulsar', correct: true, points: ds.buzzerPoints || 0, buzzer: true };
         }
-        // Pictionary: el equipo que dibujaba (se lleva sus puntos si alguien lo adivinó)
+        // Pictionary/Tabú: el equipo que dibujaba o explicaba (se lleva sus puntos si alguien lo
+        // adivinó; en Tabú, si dijo una palabra prohibida, los pierde)
         const pd = ds.pictionary && ds.pictionary.mode === 'equipos' && ds.pictionary.drawer;
         if (pd && !results[pd]) {
-            results[pd] = { answer: 'Dibujó', correct: !!ds.buzzerWinner, points: ds.pictionary.drawerPts || 0, buzzer: true, drawer: true };
+            const said = roundType === 'tabu' ? (ds.pictionary.tabu ? '¡Tabú!' : 'Explicó') : 'Dibujó';
+            results[pd] = { answer: said, correct: !!ds.buzzerWinner, points: ds.pictionary.drawerPts || 0, buzzer: true, drawer: true, tabu: !!ds.pictionary.tabu || undefined };
         }
     }
 
@@ -1559,9 +1572,10 @@ function playerView(state, forPlayers) {
                 }
             }
             delete c.correct; delete c.answer; delete c.correct_value; delete c.correct_order;
+            if (type === 'otras') delete c.answer_image;
             // Pictionary: la palabra solo la tienen el coordinador y quien dibuja (pic:word). Tampoco la
             // pantalla: sin pantalla, cada iPad lleva su vista incrustada.
-            if (type === 'pictionary') delete c.word;
+            if (type === 'pictionary' || type === 'tabu') { delete c.word; delete c.taboo; }
         }
         // Boom revelado por pasos: a los iPads solo les llega lo ya destapado del orden correcto
         if (ds.phase === 'answer_revealed' && forPlayers && type === 'boom' && typeof ds.boomStep === 'number' && Array.isArray(c.correct_order)) {
@@ -1667,7 +1681,7 @@ function playerView(state, forPlayers) {
         aclara: aclaraView(ds), // nitidez actual de «Imagen que se aclara» (el cliente la anima desde aquí)
         // Pictionary: quién dibuja y en qué paso va (la palabra no: va solo a quien dibuja)
         pictionary: ds.pictionary ? { step: ds.pictionary.step, mode: ds.pictionary.mode, drawer: ds.pictionary.drawer || null,
-            drawerName: picDrawerName(state), drawerPts: ds.pictionary.drawerPts || 0, paused: !!ds.pictionary.pausedByBuzz } : null,
+            drawerName: picDrawerName(state), drawerPts: ds.pictionary.drawerPts || 0, paused: !!ds.pictionary.pausedByBuzz, tabu: !!ds.pictionary.tabu } : null,
         padConnected: !!ds.padConnected, // pizarra fija enlazada
         noScreen: !!ds.noScreen,          // modo sin pantalla: los iPads llevan el escenario
         audioOn: ds.audioOn || 'sala',    // dónde suena (vídeo y efectos): 'sala' (ordenador) o 'ipads'
@@ -1891,7 +1905,7 @@ const POSITIONAL_EVENTS = new Set([
     'director:next_question', 'director:next_with_premio', 'director:prev_question', 'director:finish_round',
     'director:mark_correct', 'director:mark_wrong', 'director:karaoke_award',
     'director:abierta_show', 'director:abierta_open', 'director:abierta_close', 'director:abierta_reveal', 'director:abierta_mark',
-    'director:pic_set_drawer', 'director:pic_start',
+    'director:pic_set_drawer', 'director:pic_start', 'director:pic_tabu',
 ]);
 
 // La conexión nueva de un iPad se queda con su equipo: la anterior (si sigue abierta) se
@@ -3308,7 +3322,7 @@ function attachSocketHandlers(io) {
                     if (!ds.scores[pic.drawer]) ds.scores[pic.drawer] = 0;
                     ds.scores[pic.drawer] += dp;
                     pic.drawerPts = dp;
-                    logAction(state, { action: 'pic_drawer', team: teamName(state, pic.drawer), pts: dp });
+                    logAction(state, { action: 'pic_drawer', team: teamName(state, pic.drawer), pts: dp, tabu: ds.currentRound.type === 'tabu' || undefined });
                 }
             }
             state.pulsadorActivo = false;
@@ -3616,6 +3630,7 @@ function attachSocketHandlers(io) {
         function picCanDraw() {
             const ds = state.director, p = ds.pictionary;
             if (ds.phase !== 'question' || !p || p.step !== 'drawing') return false;
+            if (ds.currentRound && ds.currentRound.type === 'tabu') return false; // Tabú: sin pizarra
             if (p.mode === 'ipad') return !!socket.isPad && state._padSocketId === socket.id;
             return !!socket.equipoId && socket.equipoId === p.drawer;
         }
@@ -3647,8 +3662,35 @@ function attachSocketHandlers(io) {
             ds.optionsRevealedAt = Date.now();
             io.to(roomOf(gameId)).emit('estado_pulsador_cambio', { activo: true, cola: [] });
             if (!isNoTimerRound(ds) && ds.timer.remaining > 0) startQuestionTimer(state, gameId, io);
-            logAction(state, { action: 'pic_start', team: p.mode === 'equipos' ? teamName(state, p.drawer) : null });
+            logAction(state, { action: 'pic_start', team: p.mode === 'equipos' ? teamName(state, p.drawer) : null, tabu: ds.currentRound.type === 'tabu' || undefined });
             sendPicWord(picDrawerSocket(state), state);
+            broadcastDirector(io, gameId, state);
+        });
+        // Coordinador: «¡Tabú!» — quien explica ha dicho una palabra prohibida: se acaba la palabra
+        // (tiempo parado, pulsador cerrado, se revela) y el equipo que explicaba pierde lo que habría
+        // ganado (picDrawerPoints). Con el iPad de la organización no hay equipo al que restar.
+        socket.on('director:pic_tabu', () => {
+            const ds = state.director, p = ds.pictionary;
+            if (ds.phase !== 'question' || !p || p.step !== 'drawing' || p.tabu) return;
+            if (!(ds.currentRound && ds.currentRound.type === 'tabu') || ds.buzzerWinner) return;
+            p.tabu = true;
+            p.pausedByBuzz = false;
+            let lost = 0;
+            if (p.mode === 'equipos' && p.drawer && state.equipos.some(e => e.id === p.drawer)) {
+                lost = picCfg(ds).drawerPoints;
+                if (lost > 0) {
+                    if (!ds.scores[p.drawer]) ds.scores[p.drawer] = 0;
+                    ds.scores[p.drawer] -= lost;
+                    p.drawerPts = -lost;
+                }
+            }
+            logAction(state, { action: 'tabu', team: p.mode === 'equipos' && p.drawer ? teamName(state, p.drawer) : null, pts: lost ? -lost : 0 });
+            state.pulsadorActivo = false;
+            state.colaPulsador = [];
+            io.to(roomOf(gameId)).emit('estado_pulsador_cambio', { activo: false, cola: [] });
+            io.to(roomOf(gameId)).emit('actualizar_pulsador_lista', state.colaPulsador);
+            stopTimer(state, gameId, io);
+            finalizeQuestion(state);
             broadcastDirector(io, gameId, state);
         });
         // Coordinador: QR de la pizarra fija

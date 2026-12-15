@@ -146,6 +146,7 @@ function texts(type, c) {
         case 'abierta': return (c.subs || []).map((s, i) => ({ text: s.text, label: `subpregunta ${i + 1}` }));
         case 'ruleta': return [{ text: c.phrase, label: 'frase', noStyle: true }];
         case 'pictionary': return [{ text: c.word, label: 'palabra', noStyle: true }];
+        case 'tabu': return [{ text: c.word, label: 'palabra', noStyle: true }];
         case 'letras': case 'cifras': case 'karaoke': return [];
         case 'imagen': case 'aclara': case 'imagen_fija': case 'cancion': return c.statement ? [{ text: c.statement, label: 'enunciado', noDup: true }] : [];
         default: return c.statement ? [{ text: c.statement, label: 'enunciado' }] : [];
@@ -347,11 +348,15 @@ function reviewGame(tree, h = {}) {
     }
     const th = tree.theme || {};
     const types = th.types || {};
-    tree.rounds.filter(r => !r.questions.length && r.type !== 'karaoke').forEach(r => {
-        const logo = (types[r.type] && types[r.type].logo) || (r.config && r.config.logo);
-        const fija = r.type === 'imagen_fija' && logo;
-        P('aviso', rWhere(r), 'no tiene preguntas. Si es una prueba que se juega fuera de la app y la ronda solo está para que salgan sus logos, ponle una pregunta de «imagen_fija» con buzzer_enabled: false (con el logo de la prueba)' + (r.type !== 'imagen_fija' ? ' o, en su tipo, una pregunta sencilla con la regla como enunciado' : ''), { round_id: r.id },
-            fija ? { herramienta: 'crear_preguntas', round_id: r.id, questions: [{ content: { image: logo, statement: r.name, buzzer_enabled: false } }] } : undefined);
+    // «Otras pruebas» puede ir sin preguntas (la prueba se juega en la sala y solo se ve su logo)
+    tree.rounds.filter(r => !r.questions.length && r.type !== 'karaoke' && r.type !== 'otras').forEach(r => {
+        // Imagen fija vacía = la forma antigua de sacar el logo de una prueba de sala: se propone pasarla a «otras» con su logo
+        const logo = (r.config && r.config.logo) || (types[r.type] && types[r.type].logo);
+        P('aviso', rWhere(r), 'no tiene preguntas. Si es una prueba que se juega en la sala sin iPads y la ronda solo está para que salga su logo, tiene que ser una ronda de «otras» (Otras pruebas), que puede ir sin preguntas, con el logo en la ronda', { round_id: r.id },
+            r.type === 'imagen_fija' ? { herramienta: 'editar_ronda', round_id: r.id, type: 'otras', ...(logo ? { config: { logo } } : {}) } : undefined);
+    });
+    tree.rounds.filter(r => r.type === 'otras' && !(r.config && r.config.logo) && !(types.otras && types.otras.logo)).forEach(r => {
+        P('aviso', rWhere(r), 'es una prueba de sala sin logo: pregunta si hay logo para ponerlo en la ronda (config.logo)', { round_id: r.id });
     });
 
     // ── tema
@@ -360,7 +365,8 @@ function reviewGame(tree, h = {}) {
         const v = th[k], fixed = readableOnDark(v);
         if (v && fixed.toLowerCase() !== String(v).toLowerCase()) P('estilo', 'Tema', `${k} ${v} es muy oscuro para letra sobre el fondo (la app ya lo aclara a ${fixed} al usarlo). Propón un color claro sacado de los logos, o ${fixed}`, {}, { herramienta: 'editar_juego', theme: { [k]: fixed } });
     }
-    const used = [...byType.keys()];
+    // Otras pruebas lleva el logo en cada ronda: no cuenta para el logo por tipo
+    const used = [...byType.keys()].filter(t => t !== 'otras');
     const withLogo = used.filter(t => types[t] && types[t].logo);
     if (withLogo.length && withLogo.length < used.length) P('aviso', 'Tema', `hay logo de prueba para ${withLogo.join(', ')} pero no para ${used.filter(t => !withLogo.includes(t)).join(', ')}: pregunta si hay logo para esas pruebas`);
 

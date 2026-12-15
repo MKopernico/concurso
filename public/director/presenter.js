@@ -78,6 +78,8 @@ var PV = (function () {
 
     // ── Chuleta: lo que hay que leer y la respuesta (los jugadores no ven este iPad) ──
     function statementOf(t, c) {
+        if (t === 'tabu') { var tp = D().pictionary || {}; return tp.mode === 'ipad' ? 'Tabú: explica la organización' : tp.drawer ? 'Explican: ' + teamName(tp.drawer) : 'Tabú: falta elegir quién explica'; }
+        if (t === 'otras') return c.statement || (c.image ? '' : 'Prueba de sala');
         if (t === 'pictionary') return D().pictionary && D().pictionary.drawer ? 'Dibujan: ' + teamName(D().pictionary.drawer) : 'Pictionary: falta elegir quién dibuja';
         if (t === 'aclara') return c.statement || '¿Qué es esta imagen?';
         if (t === 'letras') return 'Letras: ' + (c.letters || []).join(' ');
@@ -85,6 +87,9 @@ var PV = (function () {
         return c.statement || c.question || '';
     }
     function answerOf(t, c) {
+        if (t === 'tabu') return c.word ? esc(c.word) + (c.category ? ' <small style="display:inline">(' + esc(c.category) + ')</small>' : '')
+            + (Array.isArray(c.taboo) && c.taboo.length ? '<div class="pv-tabu">' + c.taboo.map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('') + '</div>' : '') : '';
+        if (t === 'otras') return (c.answer ? esc(c.answer) : '') + (c.answer_image ? '<img class="pv-media" src="' + esc(c.answer_image) + '" alt="">' : '');
         if (t === 'pictionary') return c.word ? esc(c.word) + (c.category ? ' <small style="display:inline">(' + esc(c.category) + ')</small>' : '') : '';
         if (t === 'ruleta') return esc(c.phrase || '');
         if (t === 'letras') return c.best && c.best.words && c.best.words.length ? 'La más larga (' + c.best.len + '): ' + esc(c.best.words.map(Letras.upper).join(' · ')) : 'La más larga: se calcula al revelar';
@@ -114,7 +119,7 @@ var PV = (function () {
             }).join('') + '</div>';
         }
         var ans = answerOf(t, c);
-        if (ans) html += '<div class="pv-ans"><small>' + (t === 'pictionary' ? 'Palabra' : t === 'cifras' ? 'Solución' : 'Respuesta') + '</small>' + ans + '</div>';
+        if (ans) html += '<div class="pv-ans"><small>' + (t === 'pictionary' || t === 'tabu' ? 'Palabra' : t === 'otras' ? (D().phase === 'answer_revealed' ? 'Respuesta (ya en la sala)' : 'Respuesta (oculta en la sala hasta mostrarla)') : t === 'cifras' ? 'Solución' : 'Respuesta') + '</small>' + ans + '</div>';
         if (c.hints && c.hints.length && t !== 'aclara') html += '<div class="pv-hints">Pistas: ' + c.hints.map(esc).join(' · ') + '</div>';
         if (c.hint) html += '<div class="pv-hints">Pista: ' + esc(c.hint) + '</div>';
         return html + '</div>';
@@ -124,7 +129,7 @@ var PV = (function () {
     function statusHtml() {
         var d = D(), t = type();
         if (d.phase === 'question' && t === 'karaoke') return '<div class="pv-card pv-note">El karaoke se lleva desde el panel de la prueba (asignar colores, avanzar y puntuar).</div>';
-        if (d.phase === 'question' && (BUZZ.has(t) || t === 'pictionary')) {
+        if (d.phase === 'question' && (BUZZ.has(t) || t === 'pictionary' || t === 'tabu')) {
             if (S.colaPulsador.length) {
                 var first = S.colaPulsador[0];
                 var rest = S.colaPulsador.slice(1).map(function (e, i) { return (i + 2) + '. ' + esc(e.nombre); }).join(' · ');
@@ -141,6 +146,13 @@ var PV = (function () {
         if (d.phase === 'question' && (d.optionsRevealed || t === 'precio' || t === 'abierta' && d.abierta && d.abierta.step === 'open')) {
             return '<div class="pv-card pv-big"><div class="n">' + (d.answeredCount || 0) + ' / ' + S.equipos.length + '</div><div class="l">equipos han respondido</div></div>';
         }
+        // Tabú: quién perdió puntos (o palabra anulada); Otras pruebas: los puntos van a mano
+        if (d.phase === 'answer_revealed' && t === 'tabu' && d.pictionary && d.pictionary.tabu) {
+            var tp = d.pictionary, lost = tp.drawerPts < 0 ? -tp.drawerPts : 0;
+            return '<div class="pv-card pv-warn pv-note" style="font-size:17px">&#128683; <b>¡Tabú!</b> ' + (tp.mode === 'equipos' && tp.drawer
+                ? esc(teamName(tp.drawer)) + (lost ? ' pierde <b>' + lost + '</b> puntos' : ' no pierde puntos') : 'Palabra anulada, sin puntos') + '</div>';
+        }
+        if (t === 'otras') return d.phase === 'answer_revealed' || d.phase === 'question' ? '<div class="pv-card pv-note">Prueba de sala: los puntos se dan a mano.</div>' : '';
         if (d.phase === 'answer_revealed') {
             var lqs = d.lastQuestionScores || {};
             var list = S.equipos.map(function (e) { return { team: e, r: lqs[e.id] || {} }; })
@@ -179,14 +191,14 @@ var PV = (function () {
     }
     // Pictionary antes de empezar: quién dibuja (o la pizarra fija y su QR)
     function picSetupHtml() {
-        var d = D(), p = d.pictionary || {};
+        var d = D(), p = d.pictionary || {}, tabu = type() === 'tabu';
         if (p.mode === 'ipad') {
-            return '<div class="pv-card pv-note">' + (d.padConnected ? '&#128241; Pizarra conectada' : '&#9888;&#65039; La pizarra no está conectada')
-                + '<div class="pv-sec" style="margin-top:10px">' + btn('&#128241; QR de la pizarra', openPicPad) + '</div></div>';
+            return '<div class="pv-card pv-note">' + (d.padConnected ? '&#128241; ' + (tabu ? 'iPad de la organización conectado' : 'Pizarra conectada') : '&#9888;&#65039; ' + (tabu ? 'El iPad de la organización no está conectado' : 'La pizarra no está conectada'))
+                + '<div class="pv-sec" style="margin-top:10px">' + btn(tabu ? '&#128241; QR del iPad de la organización' : '&#128241; QR de la pizarra', openPicPad) + '</div></div>';
         }
         var done = d.picDone || [];
-        return '<div class="pv-card"><h3>¿Quién dibuja? (toca para elegir)</h3><div class="pv-grid pv-pick">' + S.equipos.map(function (e) {
-            return btn(esc(e.nombre) + (done.indexOf(e.id) >= 0 ? '<small>&#10003; ya dibujó</small>' : !e.ocupado ? '<small>sin conexión</small>' : ''),
+        return '<div class="pv-card"><h3>¿Quién ' + (tabu ? 'explica' : 'dibuja') + '? (toca para elegir)</h3><div class="pv-grid pv-pick">' + S.equipos.map(function (e) {
+            return btn(esc(e.nombre) + (done.indexOf(e.id) >= 0 ? '<small>&#10003; ' + (tabu ? 'ya explicó' : 'ya dibujó') + '</small>' : !e.ocupado ? '<small>sin conexión</small>' : ''),
                 function () { emit('director:pic_set_drawer', { teamId: e.id }); }, 'pv-tile' + (e.id === p.drawer ? ' on' : '') + (!e.ocupado ? ' done' : ''));
         }).join('') + '</div></div>';
     }
@@ -206,7 +218,11 @@ var PV = (function () {
         var d = D(), t = type(), q = curQ(), c = (q && q.content) || {};
         if (d.phase !== 'question') return '';
         if (t === 'ruleta' && d.roulettePanelVisible) return ruletaHtml(c);
-        if (t === 'pictionary' && d.pictionary && d.pictionary.step === 'setup') return picSetupHtml();
+        if ((t === 'pictionary' || t === 'tabu') && d.pictionary && d.pictionary.step === 'setup') return picSetupHtml();
+        // Tabú en marcha: el botón grande de «¡Tabú!» (se acaba la palabra y el que explica pierde sus puntos)
+        if (t === 'tabu' && d.pictionary && d.pictionary.step === 'drawing' && !d.buzzerWinner)
+            return '<div class="pv-card pv-tabu-card">' + btn('&#128683; ¡TABÚ!', function () { emit('director:pic_tabu'); }, 'btn-tabu pv-tabu-btn')
+                + '<div class="pv-note">Si dice una palabra prohibida: se acaba la palabra' + (d.pictionary.mode === 'equipos' ? ' y el equipo que explica pierde sus puntos' : '') + '.</div></div>';
         if (correcting()) return correctionHtml(false);
         return '';
     }
@@ -228,9 +244,9 @@ var PV = (function () {
         if (d.phase === 'lobby' && !d.menuLevel) {
             return S.equipos.length ? { text: '&#9654; Iniciar juego', fn: function () { emit('director:show_home'); }, cls: 'btn-success' } : { text: 'Esperando equipos…', idle: true };
         }
-        if (d.phase === 'question' && S.colaPulsador.length && (BUZZ.has(t) || t === 'pictionary')) return null; // ✓ / ✗ ocupan su sitio
+        if (d.phase === 'question' && S.colaPulsador.length && (BUZZ.has(t) || t === 'pictionary' || t === 'tabu')) return null; // ✓ / ✗ ocupan su sitio
         var pic = d.pictionary;
-        if (t === 'pictionary' && d.phase === 'question' && pic && pic.step === 'setup' && pic.mode !== 'ipad' && !pic.drawer) return { text: 'Elige arriba quién dibuja', idle: true };
+        if ((t === 'pictionary' || t === 'tabu') && d.phase === 'question' && pic && pic.step === 'setup' && pic.mode !== 'ipad' && !pic.drawer) return { text: t === 'tabu' ? 'Elige arriba quién explica' : 'Elige arriba quién dibuja', idle: true };
         var st = GSNextStep.nextStep(S, S.rounds);
         if (st.none) {
             var q = curQ();
@@ -267,7 +283,7 @@ var PV = (function () {
             add('&#127968; Home', function () { emit('director:show_home'); });
         } else if (d.phase === 'question') {
             if (!$('pvTimer').classList.contains('off')) add('+10 s', function () { emit('director:extend_timer', { seconds: 10 }); });
-            if ((BUZZ.has(t) || t === 'pictionary') && S.pulsadorActivo && !S.colaPulsador.length) add('Cerrar pulsador', function () { emit('director:close_buzzer'); });
+            if ((BUZZ.has(t) || t === 'pictionary' || t === 'tabu') && S.pulsadorActivo && !S.colaPulsador.length) add('Cerrar pulsador', function () { emit('director:close_buzzer'); });
             if (t === 'aclara') {
                 if (d.aclara && d.aclara.running) add('&#9208; Pausa', function () { emit('director:aclara_pause'); });
                 else add('&#9654; Aclarar', function () { emit('director:aclara_play'); });
@@ -318,7 +334,7 @@ var PV = (function () {
         } else if (d.phase === 'round_intro') {
             var r = d.currentRound || {};
             html += '<div class="pv-card pv-big"><div class="l">' + esc(label(r.type)) + '</div><div class="n" style="font-size:32px">' + esc(r.name || '') + '</div>'
-                + '<div class="l">' + (d.questions || []).length + ' preguntas · los jugadores ven la intro</div></div>';
+                + '<div class="l">' + (d.questions || []).length + ((d.questions || []).length === 1 ? ' pregunta' : ' preguntas') + ' · los jugadores ven la intro</div></div>';
         } else if (d.phase === 'question' || d.phase === 'answer_revealed') {
             var idx = d.currentQuestionIdx, total = (d.questions || []).length;
             html += '<div class="pv-sec">' + btn('&#9664; Anterior', function () { emit('director:prev_question'); }, 'btn-ghost', idx <= 0 ? ' disabled' : '')
@@ -358,7 +374,7 @@ var PV = (function () {
         paint('pvBody', bodyHtml());
         var p = primary(), a = '';
         var d = D();
-        if (d.phase === 'question' && S.colaPulsador.length && (BUZZ.has(type()) || type() === 'pictionary')) {
+        if (d.phase === 'question' && S.colaPulsador.length && (BUZZ.has(type()) || type() === 'pictionary' || type() === 'tabu')) {
             a += '<div class="pv-okko">' + btn('&#10004; Acierto', function () { markFirst(true); }, 'btn-success') + btn('&#10008; Fallo', function () { markFirst(false); }, 'btn-danger') + '</div>';
         }
         a += '<div class="pv-sec">' + secondary() + '</div>';

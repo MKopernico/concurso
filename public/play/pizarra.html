@@ -70,7 +70,7 @@ document.addEventListener('pointerdown', keepAwake, true);
 document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') keepAwake(); });
 
 function render() {
-    if (!cfg.g || !cfg.k) { msg('📷', 'Escanea el QR de la pizarra', 'Lo tiene el coordinador en el panel de la ronda de Pictionary («📱 Pizarra»).'); return; }
+    if (!cfg.g || !cfg.k) { msg('📷', 'Escanea el QR de la pizarra', 'Lo tiene el coordinador en el panel de la ronda de Pictionary o de Tabú («📱 QR»).'); return; }
     if (rejected === 'key') { msg('⚠️', 'Este QR ya no vale', 'Pide al coordinador el QR nuevo de la pizarra (cambió el código del juego).'); return; }
     if (rejected === 'replaced') {
         msg('🔁', 'La pizarra se ha abierto en otro iPad', 'Solo puede haber una pizarra a la vez.', '<button class="pad-btn" id="padRetake">Usar este iPad como pizarra</button>');
@@ -81,6 +81,16 @@ function render() {
     if (!joined || !ps) { msg('🖍️', 'Conectando la pizarra…', ''); return; }
     var p = ps.pictionary;
     var isPic = ps.roundType === 'pictionary';
+    // Tabú con el iPad de la organización: aquí se lee la palabra y las prohibidas (sin pizarra)
+    if (ps.roundType === 'tabu' && (ps.phase === 'question' || ps.phase === 'answer_revealed')) {
+        if (p && p.mode === 'equipos') { msg('🗣️', 'Ahora explica un equipo en su iPad', 'En esta ronda no se usa este iPad.'); return; }
+        if (ps.phase === 'question' && p && p.step !== 'drawing') { msg('🗣️', '¡Prepárate para explicar!', 'La palabra y las prohibidas aparecerán aquí cuando empiece el tiempo.<br>Sin decir las prohibidas, ni gestos, ni «suena como…».'); return; }
+        if (ps.phase === 'question') { showTabu(); return; }
+        var tw = (ps.question && ps.question.content || {}).word || (word && word.k === ps.questionKey ? word.word : '');
+        var twho = ps.buzzerWinner ? ((ps.equipos || []).find(function(e) { return e.id === ps.buzzerWinner; }) || {}).nombre : null;
+        msg(p && p.tabu ? '🚫' : '🎉', p && p.tabu ? '¡Tabú! Palabra anulada' : twho ? '¡Lo ha adivinado ' + esc(twho) + '!' : 'Esta vez nadie lo adivinó', '', tw ? '<div class="pic-msg-word">' + esc(tw) + '</div>' : '');
+        return;
+    }
     if (isPic && p && p.mode === 'equipos' && (ps.phase === 'question' || ps.phase === 'answer_revealed')) {
         msg('✏️', 'Ahora dibuja un equipo en su iPad', 'En esta ronda no se usa la pizarra.'); return;
     }
@@ -100,6 +110,15 @@ function render() {
     }
     var logo = ps.gameTheme && ps.gameTheme.logo;
     msg('', 'Pizarra lista', 'Esperando a la siguiente palabra. Deja el iPad con la pantalla encendida.', logo ? '<img class="pad-logo" src="' + esc(logo) + '" alt="">' : '');
+}
+
+function showTabu() {
+    var w = word && word.k === ps.questionKey ? word : null;
+    var html = PicBoard.tabuCardHtml(w || { word: '…' }, statusHtml());
+    var el = document.getElementById('padMsg');
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    el.style.display = ''; document.getElementById('padDraw').style.display = 'none';
+    if (pad) pad.setEnabled(false);
 }
 
 function showDraw() {
@@ -126,8 +145,13 @@ function showDraw() {
 }
 
 function renderStatus() {
+    if (ps && ps.roundType === 'tabu') { render(); return; }
     var el = document.getElementById('picStatus');
     if (!ps || !el) return;
+    var html = statusHtml();
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+}
+function statusHtml() {
     var t = ps.timer || {}, cola = ps.colaPulsador || [];
     var html = '';
     if (cola.length) html += '<span class="pic-buzz">🔔 ' + esc(cola[0].nombre) + ' responde…</span>';
@@ -135,7 +159,7 @@ function renderStatus() {
         var r = Math.max(0, t.remaining || 0);
         html += '<span class="pic-clock' + (!t.running ? ' paused' : (r <= 10 ? ' danger' : '')) + '">' + Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') + '</span>';
     }
-    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+    return html;
 }
 
 function connect() {

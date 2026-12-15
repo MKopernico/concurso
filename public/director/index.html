@@ -76,6 +76,14 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .type-karaoke { background: #831843; color: #f9a8d4; }
 .type-aclara { background: #3b2f63; color: #c4b5fd; }
 .type-pictionary { background: #5b3a12; color: #fcd34d; }
+.type-tabu { background: #7f1d1d; color: #fecaca; }
+.type-otras { background: #334155; color: #e2e8f0; }
+.tabu-list-dir { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tabu-list-dir span { padding: 3px 10px; border-radius: 6px; background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.5); color: #fecaca; font-weight: 700; font-size: 15px; text-decoration: line-through; text-decoration-color: rgba(239,68,68,.8); }
+.btn-tabu { background: #dc2626; color: #fff; border: none; border-radius: 12px; font-size: 22px; font-weight: 900; letter-spacing: 1px; padding: 14px 28px; cursor: pointer; box-shadow: 0 4px 14px rgba(220,38,38,.45); }
+.btn-tabu:hover { background: #b91c1c; }
+.btn-tabu:disabled { opacity: .45; cursor: default; }
+.otras-ans-img { max-width: 100%; max-height: 28vh; border-radius: 8px; margin-top: 8px; display: block; }
 .type-cifras { background: #0f4c5c; color: #67e8f9; }
 .type-letras { background: #3b2a6b; color: #c4b5fd; }
 .type-abierta { background: #134e4a; color: #5eead4; }
@@ -899,12 +907,13 @@ body.round-type-karaoke #headerTimer { display: none !important; }
                         <div class="pic-ctrl" id="picCtrl" style="display:none">
                             <div class="pic-info" id="picInfo"></div>
                             <div id="picTeams"></div>
-                            <div class="pic-pad-row" id="picPadRow"><span id="picPadStatus"></span><button class="btn-ghost btn-sm" type="button" onclick="openPicPad()">&#128241; QR de la pizarra</button></div>
+                            <div class="pic-pad-row" id="picPadRow"><span id="picPadStatus"></span><button class="btn-ghost btn-sm" type="button" id="picPadBtn" onclick="openPicPad()">&#128241; QR de la pizarra</button></div>
                             <div class="ctrl-row">
+                                <button class="btn-tabu" id="picBtnTabu" style="display:none" onclick="emit('director:pic_tabu')" title="Ha dicho una palabra prohibida: se acaba la palabra y el equipo que explica pierde sus puntos">&#128683; ¡TABÚ!</button>
                                 <button class="btn-success" id="picBtnStart" onclick="emit('director:pic_start')">&#9654; Empezar a dibujar</button>
                                 <button class="btn-ghost btn-sm" id="picBtnGiveUp" onclick="emit('director:reveal_answer')">&#127987; Nadie lo adivina: mostrar la palabra</button>
                             </div>
-                            <div><div class="pic-cap">Lo que se ve en la sala</div><div class="pic-preview" id="picPreview"></div></div>
+                            <div id="picPreviewBox"><div class="pic-cap">Lo que se ve en la sala</div><div class="pic-preview" id="picPreview"></div></div>
                         </div>
                         <div class="imagen-btn-row ctrl-row">
                             <button class="btn-ghost btn-sm" id="btnPuToggleAnswer" onclick="togglePuAnswer()">&#128065; Mostrar respuesta</button>
@@ -1162,7 +1171,7 @@ body.round-type-karaoke #headerTimer { display: none !important; }
                 <h2 id="introTitle" style="font-size:28px;color:var(--accent);">-</h2>
                 <span id="introType" class="round-type" style="font-size:13px;">-</span>
                 <p id="introSub" style="color:var(--text2);">Los jugadores ven la pantalla de intro de ronda.</p>
-                <button class="btn-success btn-lg" onclick="emit('director:start_round')">&#9654; Empezar ronda</button>
+                <button class="btn-success btn-lg" id="introStartBtn" onclick="emit('director:start_round')">&#9654; Empezar ronda</button>
                 <button class="btn-ghost btn-sm" onclick="emit('director:show_home')">&#8592; Volver al Home</button>
             </div>
         </div>
@@ -1480,7 +1489,7 @@ function connectSocket() {
 // y el servidor las descarta si ya no coincide (doble toque o reenvío tras reconectar).
 var _POSITIONAL = { 'director:next_question': 1, 'director:next_with_premio': 1, 'director:prev_question': 1, 'director:finish_round': 1, 'director:mark_correct': 1, 'director:mark_wrong': 1, 'director:karaoke_award': 1,
     'director:abierta_show': 1, 'director:abierta_open': 1, 'director:abierta_close': 1, 'director:abierta_reveal': 1, 'director:abierta_mark': 1,
-    'director:pic_set_drawer': 1, 'director:pic_start': 1 };
+    'director:pic_set_drawer': 1, 'director:pic_start': 1, 'director:pic_tabu': 1 };
 function emit(ev, data) {
     if (!socket) return;
     data = data || {};
@@ -1678,7 +1687,7 @@ function renderLobby() {
 const TYPE_LABELS = {
     multirespuesta: 'Multirespuesta', pulsador: 'Pulsador', precio: 'Precio justo',
     imagen: 'Adivina imagen', cancion: 'Adivina cancion', boom: 'Boom',
-    ruleta: 'Ruleta', imagen_fija: 'Imagen fija', aclara: 'Imagen que se aclara', identidad: 'Identidad', abierta: 'Respuesta abierta', pictionary: 'Pictionary', cifras: 'Cifras', letras: 'Letras'
+    ruleta: 'Ruleta', imagen_fija: 'Imagen fija', aclara: 'Imagen que se aclara', identidad: 'Identidad', abierta: 'Respuesta abierta', pictionary: 'Pictionary', tabu: 'Tabú', cifras: 'Cifras', letras: 'Letras', otras: 'Otras pruebas'
 };
 
 function getCategories() {
@@ -1801,9 +1810,20 @@ function renderRoundIntro() {
     var ds = S.director; if (!ds || !ds.currentRound) return;
     document.getElementById('introTitle').textContent = ds.currentRound.name;
     var typeSpan = document.getElementById('introType');
-    typeSpan.textContent = ds.currentRound.type;
+    typeSpan.textContent = TYPE_LABELS[ds.currentRound.type] || ds.currentRound.type;
     typeSpan.className = 'round-type type-' + ds.currentRound.type;
     document.getElementById('introSub').textContent = ds.questions.length + ' preguntas';
+    // Otras pruebas sin preguntas: en la sala solo se ve el logo; se juega, se dan los puntos a mano y se termina
+    var startBtn = document.getElementById('introStartBtn');
+    if (ds.currentRound.type === 'otras' && !ds.questions.length) {
+        document.getElementById('introSub').textContent = 'Prueba de sala: en la pantalla se ve su logo. Da los puntos a mano (toca un equipo) y termina la ronda.';
+        startBtn.innerHTML = '&#10003; Terminar ronda';
+        startBtn.onclick = function() { handleFinishRound(); };
+    } else {
+        if (ds.currentRound.type === 'otras') document.getElementById('introSub').textContent = ds.questions.length + (ds.questions.length === 1 ? ' paso' : ' pasos') + ' · prueba de sala: los puntos se dan a mano';
+        startBtn.innerHTML = '&#9654; Empezar ronda';
+        startBtn.onclick = function() { emit('director:start_round'); };
+    }
     // Logo from round or type theme
     var logoEl = document.getElementById('introLogo');
     var logoImg = document.getElementById('introLogoImg');
@@ -1945,12 +1965,15 @@ function renderQuestionPulsador() {
 
     // Statement
     var isAclara = ds.currentRound && ds.currentRound.type === 'aclara';
-    var isPic = ds.currentRound && ds.currentRound.type === 'pictionary';
+    var isTabu = ds.currentRound && ds.currentRound.type === 'tabu';
+    var isPic = ds.currentRound && (ds.currentRound.type === 'pictionary' || isTabu);
     var stmtEl = document.getElementById('puStatement');
     if (isPic) {
-        // Pictionary: la palabra (solo la ven el coordinador y quien dibuja)
-        stmtEl.innerHTML = '<div class="pic-word-dir"><small>Palabra (solo la ves tú y quien dibuja)</small>' + esc(c.word || '-')
-            + (c.category ? '<span class="pic-cat-dir">' + esc(c.category) + '</span>' : '') + '</div>';
+        // Pictionary/Tabú: la palabra (solo la ven el coordinador y quien dibuja o explica); en Tabú, las prohibidas
+        var taboo = isTabu && Array.isArray(c.taboo) ? c.taboo : [];
+        stmtEl.innerHTML = '<div class="pic-word-dir"><small>Palabra (solo la ves tú y quien ' + (isTabu ? 'explica' : 'dibuja') + ')</small>' + esc(c.word || '-')
+            + (c.category ? '<span class="pic-cat-dir">' + esc(c.category) + '</span>' : '') + '</div>'
+            + (taboo.length ? '<div class="tabu-list-dir">' + taboo.map(function(t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '');
     } else {
         stmtEl.textContent = c.statement || (isAclara ? '¿Qué es esta imagen?' : 'Sin enunciado');
     }
@@ -2039,6 +2062,7 @@ function renderPicCtrl(q) {
     var box = document.getElementById('picCtrl');
     if (!q) { box.style.display = 'none'; return; }
     var ds = S.director, p = ds.pictionary || {};
+    var tabu = ds.currentRound && ds.currentRound.type === 'tabu';
     box.style.display = '';
     document.getElementById('puHints').style.display = 'none';
     var revealed = ds.phase === 'answer_revealed';
@@ -2050,8 +2074,16 @@ function renderPicCtrl(q) {
     var info = '';
     if (revealed) {
         var w = ds.buzzerWinner && teams.find(function(e) { return e.id === ds.buzzerWinner; });
-        info = w ? '&#9989; Acertó <b>' + esc(w.nombre) + '</b> (+' + (ds.buzzerPoints || 0) + ')' + (p.drawerPts ? ' · <b>' + esc(drawerName) + '</b> +' + p.drawerPts + ' por dibujar' : '')
+        info = w ? '&#9989; Acertó <b>' + esc(w.nombre) + '</b> (+' + (ds.buzzerPoints || 0) + ')' + (p.drawerPts ? ' · <b>' + esc(drawerName) + '</b> +' + p.drawerPts + (tabu ? ' por explicar' : ' por dibujar') : '')
+            : (tabu && p.tabu) ? '&#128683; <b>¡Tabú!</b> ' + (p.mode === 'equipos' && drawerName ? '<b>' + esc(drawerName) + '</b> ' + (p.drawerPts ? p.drawerPts : '-0') + ' por decir una palabra prohibida.' : 'Palabra anulada.')
             : 'Nadie lo adivinó.';
+    } else if (setup && tabu) {
+        if (p.mode === 'ipad') info = 'Lee la <b>organización</b> desde el iPad fijo: verá la palabra y las prohibidas al pulsar «Empezar a explicar». Pulsan todos los equipos.';
+        else if (p.drawer) info = 'Le toca explicar a <b>' + esc(drawerName) + '</b>. Cuando estén listos, pulsa «Empezar a explicar»: verán la palabra y las prohibidas en su iPad, empieza el tiempo y se abre el pulsador para los demás.';
+        else info = 'Elige qué equipo explica.';
+    } else if (tabu) {
+        info = '&#128483;&#65039; Explica <b>' + (p.mode === 'ipad' ? 'la organización' : esc(drawerName)) + '</b> · si dice una palabra prohibida, pulsa <b>«¡Tabú!»</b>'
+            + (p.pausedByBuzz ? ' · <b>&#9208; tiempo parado</b> mientras responden (si fallan, sigue solo)' : '');
     } else if (setup) {
         if (p.mode === 'ipad') info = 'Dibuja la <b>pizarra</b>: verá la palabra al pulsar «Empezar a dibujar». Pulsan todos los equipos (quien dibuja no suma).';
         else if (p.drawer) info = 'Le toca dibujar a <b>' + esc(drawerName) + '</b>. Cuando estén listos, pulsa «Empezar a dibujar»: verán la palabra en su iPad, empieza el tiempo y se abre el pulsador para los demás.';
@@ -2066,10 +2098,10 @@ function renderPicCtrl(q) {
     var tEl = document.getElementById('picTeams');
     if (setup && p.mode === 'equipos') {
         var done = ds.picDone || [];
-        var html = '<div class="pic-cap">Dibuja (toca para cambiar)</div><div class="pic-team-list">' + teams.map(function(e) {
+        var html = '<div class="pic-cap">' + (tabu ? 'Explica' : 'Dibuja') + ' (toca para cambiar)</div><div class="pic-team-list">' + teams.map(function(e) {
             return '<button type="button" class="pic-team' + (e.id === p.drawer ? ' on' : '') + (!e.ocupado ? ' off' : '') + '" data-tid="' + esc(e.id) + '">'
                 + (e.photo_url ? '<img src="' + esc(e.photo_url) + '" alt="">' : '') + esc(e.nombre)
-                + (done.indexOf(e.id) >= 0 ? ' <small>&#10003; ya dibujó</small>' : '') + (!e.ocupado ? ' <small>sin conexión</small>' : '') + '</button>';
+                + (done.indexOf(e.id) >= 0 ? ' <small>&#10003; ' + (tabu ? 'ya explicó' : 'ya dibujó') + '</small>' : '') + (!e.ocupado ? ' <small>sin conexión</small>' : '') + '</button>';
         }).join('') + '</div>';
         if (tEl._h !== html) { tEl.innerHTML = html; tEl._h = html; }
         tEl.style.display = '';
@@ -2077,9 +2109,17 @@ function renderPicCtrl(q) {
     // Pizarra fija
     var padRow = document.getElementById('picPadRow');
     padRow.style.display = p.mode === 'ipad' ? '' : 'none';
-    document.getElementById('picPadStatus').innerHTML = ds.padConnected ? '<span class="pic-pad-ok">&#128241; Pizarra conectada</span>' : '<span class="pic-pad-no">&#9888;&#65039; La pizarra no está conectada</span>';
+    document.getElementById('picPadStatus').innerHTML = ds.padConnected ? '<span class="pic-pad-ok">&#128241; ' + (tabu ? 'iPad de la organización conectado' : 'Pizarra conectada') + '</span>' : '<span class="pic-pad-no">&#9888;&#65039; ' + (tabu ? 'El iPad de la organización no está conectado' : 'La pizarra no está conectada') + '</span>';
+    document.getElementById('picPadBtn').innerHTML = tabu ? '&#128241; QR del iPad de la organización' : '&#128241; QR de la pizarra';
     var start = document.getElementById('picBtnStart');
+    start.innerHTML = tabu ? '&#9654; Empezar a explicar' : '&#9654; Empezar a dibujar';
     start.style.display = setup ? '' : 'none';
+    var tabuBtn = document.getElementById('picBtnTabu');
+    tabuBtn.style.display = (tabu && !setup && !revealed) ? '' : 'none';
+    tabuBtn.disabled = !!ds.buzzerWinner;
+    document.getElementById('picBtnGiveUp').innerHTML = '&#127987; Nadie lo adivina: mostrar la palabra';
+    document.getElementById('picPreviewBox').style.display = tabu ? 'none' : '';
+    if (tabu) return; // Tabú: sin pizarra
     start.disabled = p.mode === 'equipos' && !p.drawer;
     document.getElementById('picBtnGiveUp').style.display = (!setup && !revealed) ? '' : 'none';
     // Vista previa: lo que se ve en la sala
@@ -2618,7 +2658,7 @@ function renderQuestion() {
     }
 
     // Pulsador type (e Imagen que se aclara, que usa el mismo panel): dedicated layout
-    if (roundType === 'pulsador' || roundType === 'aclara' || roundType === 'pictionary') {
+    if (roundType === 'pulsador' || roundType === 'aclara' || roundType === 'pictionary' || roundType === 'tabu') {
         document.getElementById('karaokeDirectorPanel').style.display = 'none';
         document.getElementById('precioDirectorPanel').style.display = 'none';
         document.getElementById('ruletaDirectorPanel').style.display = 'none';
@@ -2761,7 +2801,19 @@ function renderQuestion() {
     if (roundType2 === 'cifras') renderCifrasQuestion(ds, c);
     if (roundType2 === 'letras') renderLetrasQuestion(ds, c);
     var btnRA = document.getElementById('btnRevealAnswer');
-    btnRA.innerHTML = roundType2 !== 'letras' ? '&#128064; Revelar respuesta' : ds.letras ? '&#128064; Revelar (de la más corta a la más larga)' : '&#9209; Cerrar y corregir';
+    btnRA.innerHTML = roundType2 === 'otras' ? '&#128064; Mostrar respuesta en la sala' : roundType2 !== 'letras' ? '&#128064; Revelar respuesta' : ds.letras ? '&#128064; Revelar (de la más corta a la más larga)' : '&#9209; Cerrar y corregir';
+    btnRA.style.display = (roundType2 === 'otras' && !c.answer && !c.answer_image) ? 'none' : '';
+    if (roundType2 === 'otras') {
+        // Prueba de sala: instrucciones (texto y/o foto); la respuesta solo la ve el coordinador hasta mostrarla
+        document.getElementById('questionStatement').textContent = c.statement || (c.image ? '' : 'Prueba de sala');
+        var oAns = document.getElementById('questionAnswer');
+        oAns.style.display = (c.answer || c.answer_image) ? 'block' : 'none';
+        oAns.innerHTML = (c.answer ? 'Respuesta (oculta en la sala): <strong>' + esc(c.answer) + '</strong>' : 'Foto de la respuesta (oculta en la sala):')
+            + (c.answer_image ? '<img class="otras-ans-img" src="' + esc(c.answer_image) + '" alt="">' : '');
+        renderDirImageGrid(roundType2, c, q);
+        renderDirLetterPanel(roundType2, c);
+        return;
+    }
 
     var ansDiv = document.getElementById('questionAnswer');
     ansDiv.style.display = 'block';
@@ -3140,6 +3192,7 @@ function renderAnswerRevealed() {
         var letters2 = 'ABCDEFGHIJKLMNOP';
         ans = (Array.isArray(c.correct) ? c.correct : [c.correct]).map(function(i) { return letters2[i] + ' — ' + c.options[i]; }).join(', ');
     } else if (c.answer !== undefined) ans = String(c.answer);
+    else if (c.word !== undefined) ans = String(c.word) + (Array.isArray(c.taboo) && c.taboo.length ? '  ·  🚫 ' + c.taboo.join(', ') : '');
     else if (c.correct_value !== undefined) ans = String(c.correct_value);
     else if (c.correct_order && c.items) ans = c.correct_order.map(function(i) { return c.items[i]; }).join(' → ');
     else if (c.pairs) ans = c.pairs.map(function(p) {
@@ -3148,6 +3201,12 @@ function renderAnswerRevealed() {
         return l + ' → ' + r;
     }).join(' | ');
     document.getElementById('answerText').textContent = ans || '-';
+    if (roundType === 'otras') {
+        if (!c.statement) document.getElementById('answerStatement').textContent = 'Prueba de sala';
+        if (c.answer_image) document.getElementById('answerText').insertAdjacentHTML('beforeend', '<img class="otras-ans-img" style="margin:8px auto 0" src="' + esc(c.answer_image) + '" alt="">');
+        if (!c.answer && c.answer_image) document.getElementById('answerText').firstChild.textContent = '';
+    }
+    if (roundType === 'tabu' || roundType === 'pictionary') document.getElementById('answerStatement').textContent = c.category ? 'Categoría: ' + c.category : (roundType === 'tabu' ? 'Tabú' : 'Pictionary');
 
     var ltPanel = document.getElementById('letrasAnswerPanel');
     if (roundType === 'letras' && ds.letras) {
@@ -3427,7 +3486,8 @@ function renderTimer() {
     if (!ds || !ds.timer) { el.textContent = '--:--'; el.className = 'timer-display stopped'; return; }
     var t0 = ds.timer;
     var noTimer = ds.currentRound && (ds.currentRound.type === 'pulsador' || ds.currentRound.type === 'ruleta' || ds.currentRound.type === 'imagen' || ds.currentRound.type === 'imagen_fija' || ds.currentRound.type === 'aclara'
-        || ((ds.currentRound.type === 'abierta' || ds.currentRound.type === 'pictionary' || ds.currentRound.type === 'cifras' || ds.currentRound.type === 'letras') && !(t0 && t0.total > 0))
+        || ds.currentRound.type === 'otras'
+        || ((ds.currentRound.type === 'abierta' || ds.currentRound.type === 'pictionary' || ds.currentRound.type === 'tabu' || ds.currentRound.type === 'cifras' || ds.currentRound.type === 'letras') && !(t0 && t0.total > 0))
         || (ds.currentRound.type === 'letras' && ds.letras)); // Letras cerrada: corrigiendo, ya no hay reloj // Respuesta abierta / Pictionary sin cuenta atrás
     if (noTimer) {
         el.textContent = '--:--'; el.className = 'timer-display stopped';
@@ -4558,7 +4618,7 @@ document.addEventListener('pointerup', function() { _sndDrag = null; });
 
 // Qué filtro incluye cada tipo de entrada del registro
 var _blFilter = 'all';
-var _blKind = { awarded: 'bono', used: 'bono', bono_add: 'bono', bono_remove: 'bono', points: 'pts', correct: 'pts', wrong: 'pts', scored: 'pts', karaoke: 'pts', team_removed: 'pts', abierta_fix: 'pts', abierta_closed: 'pts', pic_drawer: 'pts',
+var _blKind = { awarded: 'bono', used: 'bono', bono_add: 'bono', bono_remove: 'bono', points: 'pts', correct: 'pts', wrong: 'pts', scored: 'pts', karaoke: 'pts', team_removed: 'pts', abierta_fix: 'pts', abierta_closed: 'pts', pic_drawer: 'pts', tabu: 'pts',
                 freeze: 'frz', unfreeze: 'frz', freeze_all: 'frz', unfreeze_all: 'frz' };
 document.getElementById('blFilters').addEventListener('click', function(e) {
     var b = e.target.closest('button[data-f]'); if (!b) return;
@@ -4594,8 +4654,9 @@ function renderBonoLog() {
             case 'correct': icon = '✅'; text = team + ' acertó ' + _blPts(e.pts); break;
             case 'wrong': icon = '❌'; text = team + ' falló' + (e.pts ? ' ' + _blPts(e.pts) : ''); break;
             case 'scored': icon = '📊'; text = 'Pregunta puntuada: <b>' + e.hits + '</b> de ' + e.total + ' equipos acertaron' + (e.answered < e.total ? ' (' + (e.total - e.answered) + ' sin responder)' : ''); break;
-            case 'pic_start': icon = '✏️'; text = e.team ? 'Empieza a dibujar ' + team : 'Empieza a dibujar la pizarra'; break;
-            case 'pic_drawer': icon = '🖍️'; text = team + ' ' + _blPts(e.pts) + ' por dibujar'; break;
+            case 'pic_start': icon = e.tabu ? '🗣️' : '✏️'; text = e.tabu ? (e.team ? 'Empieza a explicar ' + team : 'Empieza a explicar el atril') : (e.team ? 'Empieza a dibujar ' + team : 'Empieza a dibujar la pizarra'); break;
+            case 'pic_drawer': icon = e.tabu ? '🗣️' : '🖍️'; text = team + ' ' + _blPts(e.pts) + (e.tabu ? ' por explicar' : ' por dibujar'); break;
+            case 'tabu': icon = '🚫'; text = '¡Tabú!' + (e.team ? ' ' + team + (e.pts ? ' ' + _blPts(e.pts) : '') : ' Palabra anulada'); break;
             case 'abierta_closed': icon = '✍️'; text = 'Respuestas cerradas: <b>' + e.answered + '</b> de ' + e.total + ' equipos respondieron. A corregir'; break;
             case 'abierta_fix': icon = '🩹'; text = 'Rectificado (subpregunta ' + e.sub + ' ' + (e.ok ? '✓' : '✗') + '): ' + (e.teams || []).map(esc).join(', ')
                 + ((e.changes || []).length ? ' · ' + e.changes.map(function(x) { return esc(x.team) + ' ' + _blPts(x.pts); }).join(', ') + (e.pending ? ' (al terminar de revelar)' : '') : ''); break;

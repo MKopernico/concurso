@@ -85,7 +85,8 @@ input:focus { border-color: var(--accent); }
 /* .gphase rules moved to "Phase fade transitions" block below */
 
 .gp-waiting { align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 24px; }
-.gp-idle { align-items: center; justify-content: center; }
+.gp-idle { align-items: center; justify-content: center; flex-direction: column; gap: 24px; }
+.idle-round-msg { font-size: clamp(22px, 4vw, 34px); font-weight: 800; text-align: center; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); padding: 0 20px; }
 .gp-waiting h2 { font-size: 24px; color: var(--text2); }
 /* Logo de espera (y de imagen fija sin pulsador): grande y flotando (gsFloat), como en la pantalla de sala */
 #playerWaitingLogo, #idleRoundLogo { max-height: 45vh; max-width: 80%; object-fit: contain; filter: drop-shadow(0 0 16px rgba(0,0,0,.5)); }
@@ -707,6 +708,7 @@ body.karaoke-active .player-timer-bar { display: none !important; }
         </div>
         <div class="gphase gp-idle" id="gp-idle">
             <img id="idleRoundLogo" class="gs-waiting-logo" style="display:none;">
+            <div id="idleRoundMsg" class="idle-round-msg" style="display:none"></div>
         </div>
         <div class="gphase gp-round-intro" id="gp-round-intro">
             <div id="playerIntroLogo" style="display:none;"><img class="intro-logo" id="playerIntroLogoImg"></div>
@@ -726,6 +728,7 @@ body.karaoke-active .player-timer-bar { display: none !important; }
                 <div class="buzz-status" id="buzzStatus">Esperando apertura...</div>
             </div>
         </div>
+        <div class="gphase gp-pic" id="gp-tabu"><div id="tabuBox" style="flex:1; min-height:0"></div></div>
         <div class="gphase gp-pic" id="gp-pic">
             <div id="picWait"></div>
             <div class="pic-draw" id="picDraw" style="display:none">
@@ -1401,7 +1404,7 @@ function connectSocket(onReady) {
     // Pictionary: la palabra (solo llega al equipo que dibuja) y el dibujo guardado al volver de un corte
     socket.on('pic:word', function(d) {
         _pic.word = d;
-        if (S.ps && S.ps.phase === 'question' && picIsDrawer(S.ps)) renderPictionary();
+        if (S.ps && S.ps.phase === 'question' && picIsDrawer(S.ps)) { if (S.ps.roundType === 'tabu') renderTabu(); else renderPictionary(); }
     });
     socket.on('pic:full', function(d) {
         if (_pic.pad && S.ps && d && d.k === S.ps.questionKey && picIsDrawer(S.ps)) _pic.pad.load(d.strokes || []);
@@ -1807,6 +1810,7 @@ function renderGamePhase() {
                 var _irl = document.getElementById('idleRoundLogo');
                 var _rlSrc = (S.ps.roundTheme && S.ps.roundTheme.logo) || (S.ps.typeTheme && S.ps.typeTheme.logo) || (S.ps.gameTheme && S.ps.gameTheme.logo) || null;
                 if (_rlSrc) { _irl.src = _rlSrc; _irl.style.display = ''; } else { _irl.style.display = 'none'; }
+                document.getElementById('idleRoundMsg').style.display = 'none';
                 document.getElementById('gp-idle').classList.add('active');
             } else {
                 renderBuzzer(); document.getElementById('gp-buzzer').classList.add('active');
@@ -1830,6 +1834,24 @@ function renderGamePhase() {
             renderCifras(); document.getElementById('gp-cifras').classList.add('active');
         } else if (type === 'karaoke') {
             renderKaraokePlay(); document.getElementById('gp-karaoke').classList.add('active');
+        } else if (type === 'otras') {
+            // Prueba de sala: sin nada que hacer en el iPad; el logo de la prueba y «mirad la pantalla»
+            timerBar.style.display = 'none';
+            var _orl = document.getElementById('idleRoundLogo');
+            var _orSrc = (ps.roundTheme && ps.roundTheme.logo) || (ps.typeTheme && ps.typeTheme.logo) || (ps.gameTheme && ps.gameTheme.logo) || null;
+            if (_orSrc) { _orl.src = _orSrc; _orl.style.display = ''; } else { _orl.style.display = 'none'; }
+            var _orm = document.getElementById('idleRoundMsg');
+            _orm.textContent = 'Prueba en la sala: ¡mirad la pantalla!'; _orm.style.display = '';
+            document.getElementById('gp-idle').classList.add('active');
+        } else if (type === 'tabu') {
+            if (picIsDrawer(ps)) {
+                // El equipo que explica: la palabra y las prohibidas a pantalla completa (lleva su propio reloj)
+                timerBar.style.display = 'none';
+                renderTabu(); document.getElementById('gp-tabu').classList.add('active');
+            } else {
+                timerBar.style.display = (ps.timer && ps.timer.total > 0 && ps.pictionary && ps.pictionary.step === 'drawing') ? 'flex' : 'none';
+                renderBuzzer(); document.getElementById('gp-buzzer').classList.add('active');
+            }
         } else if (type === 'pictionary') {
             if (picIsDrawer(ps)) {
                 // El equipo que dibuja: pizarra a pantalla completa (lleva su propio reloj)
@@ -1857,7 +1879,7 @@ function renderGamePhase() {
 // ── Modo sin pantalla: escenario ──
 // En las pruebas en las que el iPad no muestra el contenido (solo el pulsador), se ve encima la
 // vista de la pantalla de sala. Se carga en cuanto el modo está activo, para que esté lista.
-var STAGE_TYPES = { pulsador: 1, ruleta: 1, imagen: 1, imagen_fija: 1, cancion: 1, aclara: 1, karaoke: 1, pictionary: 1 };
+var STAGE_TYPES = { pulsador: 1, ruleta: 1, imagen: 1, imagen_fija: 1, cancion: 1, aclara: 1, karaoke: 1, pictionary: 1, tabu: 1, otras: 1 };
 // El escenario avisa (gsStageSound) cuando el sonido va en los iPads y aún no se ha activado.
 // Cualquier toque en el iPad intenta activarlo allí dentro; el toque sobre el propio escenario
 // lo activa siempre.
@@ -1962,9 +1984,15 @@ function submitMulti() {
 function renderBuzzer() {
     var ps = S.ps, q = ps.question; if (!q) return;
     var c = q.content || {};
-    var isPulsadorLike = ps.roundType === 'pulsador' || ps.roundType === 'ruleta' || ps.roundType === 'imagen' || ps.roundType === 'imagen_fija' || ps.roundType === 'aclara' || ps.roundType === 'pictionary';
+    var isPulsadorLike = ps.roundType === 'pulsador' || ps.roundType === 'ruleta' || ps.roundType === 'imagen' || ps.roundType === 'imagen_fija' || ps.roundType === 'aclara' || ps.roundType === 'pictionary' || ps.roundType === 'tabu';
     var stmtEl = document.getElementById('buzzerStatement');
-    if (ps.roundType === 'pictionary') {
+    if (ps.roundType === 'tabu') {
+        // Quién explica (en el modo sin pantalla se ve en el escenario y esto se oculta)
+        var tp = ps.pictionary || {};
+        stmtEl.style.display = '';
+        stmtEl.innerHTML = (tp.mode === 'ipad' ? '🗣️ ¡Atentos! Explica la organización' : '🗣️ Explica <b>' + esc(tp.drawerName || '…') + '</b>')
+            + (c.category ? '<div class="pic-cat-line">Categoría: ' + esc(c.category) + '</div>' : '');
+    } else if (ps.roundType === 'pictionary') {
         // Quién dibuja (en el modo sin pantalla se ve en el escenario y esto se oculta)
         var pp = ps.pictionary || {};
         stmtEl.style.display = '';
@@ -1984,7 +2012,7 @@ function renderBuzzerStatus() {
     var ps = S.ps; if (!ps) return;
     var btn = document.getElementById('buzzBtn');
     var status = document.getElementById('buzzStatus');
-    var isPulsadorLike = ps.roundType === 'pulsador' || ps.roundType === 'ruleta' || ps.roundType === 'imagen' || ps.roundType === 'imagen_fija' || ps.roundType === 'aclara' || ps.roundType === 'pictionary';
+    var isPulsadorLike = ps.roundType === 'pulsador' || ps.roundType === 'ruleta' || ps.roundType === 'imagen' || ps.roundType === 'imagen_fija' || ps.roundType === 'aclara' || ps.roundType === 'pictionary' || ps.roundType === 'tabu';
     var myEntry = ps.colaPulsador && ps.colaPulsador.find(function(p) { return p.id === S.myTeamId; });
     var hasBuzzed = !!myEntry;
     var myPos = hasBuzzed ? ps.colaPulsador.indexOf(myEntry) + 1 : 0;
@@ -2897,7 +2925,7 @@ function submitAbierta() {
 var PLAY_TYPE_LABELS = {
     multirespuesta: 'Multirespuesta', pulsador: 'Pulsador', precio: 'Precio Justo',
     imagen: 'Adivina Imagen', cancion: 'Cancion', boom: 'Boom',
-    ruleta: 'Ruleta', imagen_fija: 'Imagen Fija', identidad: 'Identidad', aclara: 'Imagen que se aclara', abierta: 'Respuesta abierta', pictionary: 'Pictionary', cifras: 'Cifras', letras: 'Letras'
+    ruleta: 'Ruleta', imagen_fija: 'Imagen Fija', identidad: 'Identidad', aclara: 'Imagen que se aclara', abierta: 'Respuesta abierta', pictionary: 'Pictionary', tabu: 'Tabú', cifras: 'Cifras', letras: 'Letras', otras: 'Otras pruebas'
 };
 
 var _playMenuLevel = null;
@@ -3191,7 +3219,10 @@ function renderRevealed() {
         textEl.textContent = ans || '-';
         var w = ps.buzzerWinner;
         var failed = (ps.buzzerFailed || []).indexOf(me) >= 0;
-        if (mine && mine.drawer) res = w ? { cls: 'win', html: '✏️ ¡LO ADIVINARON!' + pts(mine.points, mine.extra) + '<div class="reveal-sub">Acertó el equipo ' + esc(teamName(w)) + '</div>' } : { cls: 'info', html: '✏️ Esta vez nadie lo adivinó' };
+        var isTabu = type === 'tabu', tabuHit = isTabu && ps.pictionary && ps.pictionary.tabu;
+        if (tabuHit) res = mine && mine.drawer ? { cls: 'lose', html: '🚫 ¡TABÚ!' + pts(mine.points) + '<div class="reveal-sub">Dijisteis una palabra prohibida</div>' } : { cls: 'info', html: '🚫 ¡Tabú! Palabra anulada' };
+        else if (mine && mine.drawer && isTabu) res = w ? { cls: 'win', html: '🗣️ ¡LO ADIVINARON!' + pts(mine.points, mine.extra) + '<div class="reveal-sub">Acertó el equipo ' + esc(teamName(w)) + '</div>' } : { cls: 'info', html: '🗣️ Esta vez nadie lo adivinó' };
+        else if (mine && mine.drawer) res = w ? { cls: 'win', html: '✏️ ¡LO ADIVINARON!' + pts(mine.points, mine.extra) + '<div class="reveal-sub">Acertó el equipo ' + esc(teamName(w)) + '</div>' } : { cls: 'info', html: '✏️ Esta vez nadie lo adivinó' };
         else if (w && w === me) res = { cls: 'win', html: '✅ ¡ACERTASTE!' + pts(ps.buzzerPoints) };
         else if (failed) res = { cls: 'lose', html: '❌ FALLASTE' + (w ? '<div class="reveal-sub">Acertó el equipo ' + esc(teamName(w)) + '</div>' : '') };
         else if (w) res = { cls: 'info', html: '🔔 Acertó el equipo ' + esc(teamName(w)) };
@@ -3236,7 +3267,30 @@ function renderTimer() {
 var _pic = { board: null, pad: null, word: null, loadedKey: null };
 function picIsDrawer(ps) {
     var p = ps && ps.pictionary;
-    return !!(ps && ps.roundType === 'pictionary' && p && p.mode === 'equipos' && p.drawer && p.drawer === S.myTeamId);
+    return !!(ps && (ps.roundType === 'pictionary' || ps.roundType === 'tabu') && p && p.mode === 'equipos' && p.drawer && p.drawer === S.myTeamId);
+}
+// ── Tabú: el equipo que explica ──
+function renderTabu() {
+    var ps = S.ps, p = ps.pictionary || {};
+    var box = document.getElementById('tabuBox');
+    var html;
+    if (p.step !== 'drawing') {
+        html = '<div class="pic-msg"><div class="pic-msg-card"><div class="pic-msg-icon">🗣️</div><div class="pic-msg-title">¡Os toca explicar!</div>'
+            + '<div class="pic-msg-sub">Decidid quién explica.<br>La palabra y las prohibidas aparecerán aquí cuando empiece el tiempo.<br>Sin decir las prohibidas, ni gestos, ni «suena como…».</div></div></div>';
+    } else {
+        var w = _pic.word && _pic.word.k === ps.questionKey ? _pic.word : null;
+        html = PicBoard.tabuCardHtml(w || { word: '…' }, tabuStatusHtml(ps));
+    }
+    if (box._h !== html) { box.innerHTML = html; box._h = html; }
+}
+function tabuStatusHtml(ps) {
+    var t = ps.timer || {}, cola = ps.colaPulsador || [], html = '';
+    if (cola.length) html += '<span class="pic-buzz">🔔 ' + esc(cola[0].nombre) + ' responde…</span>';
+    if (t.total > 0) {
+        var r = Math.max(0, t.remaining || 0);
+        html += '<span class="pic-clock' + (!t.running ? ' paused' : (r <= 10 ? ' danger' : '')) + '">' + Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') + '</span>';
+    }
+    return html;
 }
 function renderPictionary() {
     var ps = S.ps, p = ps.pictionary || {};
@@ -3275,6 +3329,7 @@ function renderPicStatus() {
     var el = document.getElementById('picStatus');
     var ps = S.ps;
     if (!el || !ps || !picIsDrawer(ps)) return;
+    if (ps.roundType === 'tabu') { if (ps.phase === 'question') renderTabu(); return; }
     var t = ps.timer || {}, cola = ps.colaPulsador || [];
     var html = '';
     if (cola.length) html += '<span class="pic-buzz">🔔 ' + esc(cola[0].nombre) + ' responde…</span>';

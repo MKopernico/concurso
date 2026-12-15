@@ -315,6 +315,16 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
     border: 2px solid var(--green); box-shadow: 0 0 30px rgba(34,197,94,.35); pointer-events: none; animation: reveal-pop .6s cubic-bezier(.34,1.56,.64,1); }
 .pic-scr-word small { display: block; font-size: .42em; font-weight: 700; letter-spacing: 2px; opacity: .9; margin-top: 4px; }
 #phase-question.pic-mode { padding: 0; }
+/* Otras pruebas: instrucciones y fotos grandes (no hay nada más en pantalla) */
+#phase-question.otras-mode .q-media { max-width: min(1200px, 82vw); max-height: 52vh; }
+#phase-question.otras-mode .q-statement { font-size: clamp(1.8rem, 3.6vw, 3.4rem); }
+.otras-ans-label { font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 4px; color: #fff; margin-bottom: 8px; text-shadow: 0 0 10px rgba(255,255,255,.3); }
+/* Tabú en la sala: las prohibidas al revelar */
+.pi-tabu { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+.pi-tabu span { padding: 6px 16px; border-radius: 10px; background: rgba(220,38,38,.25); border: 1px solid rgba(248,113,113,.6); color: #fee2e2; font-weight: 800; font-size: clamp(18px, 2.2vw, 30px); text-decoration: line-through; text-decoration-color: rgba(248,113,113,.9); }
+.pi-word { font-size: clamp(48px, 8vw, 120px); font-weight: 900; color: #fde047; line-height: 1.05; }
+.pi-result { font-size: clamp(22px, 3vw, 40px); font-weight: 800; }
+.pi-result.bad { color: #fca5a5; }
 #phase-question.pic-mode #buzzerQueue { top: auto; bottom: 4%; }
 html.embed #picScreenWrap { padding: 8px; gap: 6px; }
 html.embed .pic-scr-head { padding-right: 0; padding-left: 0; }
@@ -1412,17 +1422,19 @@ function renderPhase(phaseChanged, newQuestion, optionsJustRevealed) {
         timerStrip.style.display = 'none';
         timerBig.style.display = 'none';
         document.getElementById('phase-question').classList.toggle('imagen-mode', type === 'imagen' || type === 'aclara');
-        document.getElementById('phase-question').classList.toggle('pic-mode', type === 'pictionary');
+        document.getElementById('phase-question').classList.toggle('pic-mode', type === 'pictionary' || type === 'tabu');
+        document.getElementById('phase-question').classList.toggle('otras-mode', type === 'otras');
         renderRevealedInPlace();
         renderTeamResultsOverlay();
     } else if (phase === 'question') {
         showPhase('question');
         var hideTimer = type === 'pulsador' || type === 'ruleta' || type === 'imagen' || type === 'imagen_fija' || type === 'cancion' || type === 'karaoke' || type === 'aclara'
-            || ((type === 'abierta' || type === 'pictionary' || type === 'cifras' || type === 'letras') && !(ps.timer && ps.timer.total > 0)) || (type === 'letras' && ps.letras) // Respuesta abierta / Pictionary / Cifras sin cuenta atrás
-            || (type === 'pictionary' && !(ps.pictionary && ps.pictionary.step === 'drawing')); // Pictionary: el reloj, al empezar a dibujar
+            || type === 'otras'
+            || ((type === 'abierta' || type === 'pictionary' || type === 'tabu' || type === 'cifras' || type === 'letras') && !(ps.timer && ps.timer.total > 0)) || (type === 'letras' && ps.letras) // Respuesta abierta / Pictionary / Cifras sin cuenta atrás
+            || ((type === 'pictionary' || type === 'tabu') && !(ps.pictionary && ps.pictionary.step === 'drawing')); // Pictionary: el reloj, al empezar a dibujar
         timerStrip.style.display = hideTimer ? 'none' : '';
         timerBig.style.display = (hideTimer || type === 'identidad') ? 'none' : '';
-        document.getElementById('roundLogo').style.display = (type === 'imagen' || type === 'imagen_fija' || type === 'cancion' || type === 'identidad' || type === 'aclara' || type === 'pictionary') ? 'none' : '';
+        document.getElementById('roundLogo').style.display = (type === 'imagen' || type === 'imagen_fija' || type === 'cancion' || type === 'identidad' || type === 'aclara' || type === 'pictionary' || type === 'tabu') ? 'none' : '';
         renderQuestion(type, newQuestion, optionsJustRevealed);
     } else if (phase === 'round_end') {
         showPhase('round-end');
@@ -1484,8 +1496,9 @@ function renderQuestion(type, newQuestion, optionsJustRevealed) {
     // Toggle fullscreen mode for imagen
     document.getElementById('phase-question').classList.toggle('imagen-mode', type === 'imagen' || type === 'aclara');
     document.getElementById('phase-question').classList.toggle('aclara-mode', type === 'aclara');
-    document.getElementById('phase-question').classList.toggle('queue-over', type === 'imagen' || type === 'aclara' || type === 'imagen_fija' || type === 'cancion' || type === 'pictionary');
-    document.getElementById('phase-question').classList.toggle('pic-mode', type === 'pictionary');
+    document.getElementById('phase-question').classList.toggle('queue-over', type === 'imagen' || type === 'aclara' || type === 'imagen_fija' || type === 'cancion' || type === 'pictionary' || type === 'tabu');
+    document.getElementById('phase-question').classList.toggle('pic-mode', type === 'pictionary' || type === 'tabu');
+    document.getElementById('phase-question').classList.toggle('otras-mode', type === 'otras');
     document.getElementById('phase-question').classList.toggle('identidad-mode', type === 'identidad');
     _imagenState.built = type === 'imagen' ? _imagenState.built : false;
 
@@ -1535,7 +1548,11 @@ function renderQuestion(type, newQuestion, optionsJustRevealed) {
         renderAclaraScreen(c, q, false);
         renderBuzzerQueue();
         document.getElementById('buzzerQueue').style.display = 'flex';
-    } else if (type === 'pictionary') {
+    } else if (type === 'otras') {
+        // Prueba de sala: instrucciones y/o foto (sin pulsador ni tiempo); si no hay nada, el logo de la ronda
+        if (!c.statement) stmtEl.style.display = 'none';
+        if (c.image) { if (media.getAttribute('src') !== c.image) media.src = c.image; media.style.display = ''; }
+    } else if (type === 'pictionary' || type === 'tabu') {
         stmtEl.style.display = 'none';
         document.getElementById('qMedia').style.display = 'none';
         renderPicScreen(c, false);
@@ -1623,11 +1640,37 @@ function picTeamHtml(id, name, bold) {
     var n = esc(name || (t && t.nombre) || '');
     return photo + (bold ? '<b>' + n + '</b>' : '<span>' + n + '</span>');
 }
+// Tabú: sin pizarra. Antes y durante, quién explica en grande; al revelar, la palabra, las prohibidas y quién acertó
+function renderTabuScreen(c, revealed, p) {
+    var intro = document.getElementById('picScrIntro');
+    document.getElementById('picScrHead').style.visibility = 'hidden';
+    document.getElementById('picScrBoard').style.visibility = 'hidden';
+    var wordEl = document.getElementById('picScrWord');
+    wordEl.innerHTML = ''; wordEl._h = '';
+    var html;
+    if (!revealed) {
+        var who = p.mode === 'ipad' ? '<div class="pi-team">¡Atentos!</div>'
+            : (p.drawer ? '<div class="pi-team">' + picTeamHtml(p.drawer, p.drawerName) + '</div>' : '<div class="pi-team">…</div>');
+        html = '<div class="pi-icon">🗣️</div><div class="pi-label">' + (p.mode === 'ipad' ? 'Explica la organización' : 'Explica') + '</div>' + who
+            + (c.category ? '<div class="pi-cat">Categoría: ' + esc(c.category) + '</div>' : '')
+            + (p.step === 'drawing' && p.paused ? '<div class="pi-cat">⏸ Tiempo parado</div>' : '');
+    } else {
+        var winner = ps.buzzerWinner ? ((ps.equipos || []).find(function(e) { return e.id === ps.buzzerWinner; }) || {}).nombre : null;
+        var taboo = Array.isArray(c.taboo) ? c.taboo : [];
+        html = (p.tabu ? '<div class="pi-icon">🚫</div><div class="pi-result bad">¡Tabú!</div>' : '')
+            + '<div class="pi-word">' + esc(c.word || '') + '</div>'
+            + (taboo.length ? '<div class="pi-tabu">' + taboo.map(function(t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '')
+            + (p.tabu ? '' : '<div class="pi-result">' + (winner ? '¡Acertó ' + esc(winner) + '!' : 'Nadie lo adivinó') + '</div>');
+    }
+    if (intro._h !== html) { intro.innerHTML = html; intro._h = html; }
+    intro.style.display = 'flex';
+}
 function renderPicScreen(c, revealed) {
     var wrap = document.getElementById('picScreenWrap');
     wrap.style.display = 'flex';
     var p = ps.pictionary || {};
     var drawing = revealed || p.step === 'drawing';
+    if (ps.roundType === 'tabu') { renderTabuScreen(c, revealed, p); return; }
     if (!_picBoard) {
         _picBoard = new PicBoard.Board(document.getElementById('picScrBoard'));
         _picViewer = new PicBoard.Viewer(_picBoard, socket);
@@ -2651,7 +2694,21 @@ function renderRevealedInPlace() {
         document.getElementById('buzzerQueue').style.display = 'none';
         document.getElementById('imagenFijaWrap').style.display = 'none';
         document.getElementById('cancionScreenWrap').style.display = 'none';
-    } else if (type === 'pictionary') {
+    } else if (type === 'otras') {
+        // Prueba de sala: la respuesta (texto y/o foto) en lugar de las instrucciones
+        var oSt = document.getElementById('qStatement'), oMd = document.getElementById('qMedia');
+        document.getElementById('buzzerQueue').style.display = 'none';
+        if (c.answer) {
+            oSt.innerHTML = '<div class="otras-ans-label">RESPUESTA</div><div style="font-size:clamp(1.8rem,3.6vw,3.4rem);font-weight:800;color:#fff;">' + esc(c.answer) + '</div>';
+            oSt.style.display = ''; oSt.style.border = '2px solid var(--green)';
+            oSt.style.background = 'linear-gradient(rgba(34,197,94,.30),rgba(34,197,94,.30)),rgba(0,0,0,.60)';
+            oSt.style.boxShadow = '0 0 20px rgba(34,197,94,.3)'; oSt.style.backdropFilter = 'blur(6px)';
+            oSt.style.animation = 'reveal-pop .6s cubic-bezier(.34,1.56,.64,1)';
+        } else { oSt.textContent = c.statement || ''; oSt.style.display = c.statement ? '' : 'none'; }
+        var oImg = c.answer_image || c.image;
+        if (oImg) { if (oMd.getAttribute('src') !== oImg) oMd.src = oImg; oMd.style.display = ''; } else oMd.style.display = 'none';
+        document.getElementById('roundLogo').style.display = oImg ? 'none' : '';
+    } else if (type === 'pictionary' || type === 'tabu') {
         // El dibujo se queda en pantalla con la palabra encima
         document.getElementById('buzzerQueue').style.display = 'none';
         document.getElementById('qStatement').style.display = 'none';
@@ -3119,7 +3176,7 @@ document.addEventListener('click', function(e) {
 var TYPE_LABELS = {
     multirespuesta: 'Multirespuesta', pulsador: 'Pulsador', precio: 'Precio Justo',
     imagen: 'Adivina Imagen', cancion: 'Cancion', boom: 'Boom',
-    ruleta: 'Ruleta', imagen_fija: 'Imagen Fija', identidad: 'Identidad', aclara: 'Imagen que se aclara', abierta: 'Respuesta abierta', pictionary: 'Pictionary', cifras: 'Cifras', letras: 'Letras'
+    ruleta: 'Ruleta', imagen_fija: 'Imagen Fija', identidad: 'Identidad', aclara: 'Imagen que se aclara', abierta: 'Respuesta abierta', pictionary: 'Pictionary', tabu: 'Tabú', cifras: 'Cifras', letras: 'Letras', otras: 'Otras pruebas'
 };
 
 function renderScreenLobbyDefault() {

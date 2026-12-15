@@ -165,7 +165,7 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
     const tim = P(/distinto «time»/);
     check('Proponer: rondas con distinto número de preguntas, mismo nombre, y tiempo distinto → pregunta (no hay mayoría)', P(/no tienen las mismas preguntas/) && P(/mismo nombre/) && tim && !tim.propuesta && /pregunta al usuario/.test(tim.que), tim);
     const empty = P(/no tiene preguntas/);
-    check('Proponer: ronda vacía de imagen fija → pregunta con el logo de la prueba, sin pulsador', empty && empty.propuesta.herramienta === 'crear_preguntas' && empty.propuesta.questions[0].content.image === wide && empty.propuesta.questions[0].content.buzzer_enabled === false, empty);
+    check('Proponer: ronda vacía de imagen fija → pasarla a «Otras pruebas» con el logo de la prueba en la ronda', empty && /«otras»/.test(empty.que) && empty.propuesta.herramienta === 'editar_ronda' && empty.propuesta.type === 'otras' && empty.propuesta.config.logo === wide, empty);
     const col = P(/secondaryColor #0822e2/);
     check('Proponer: color oscuro → el aclarado como propuesta', col && col.propuesta.theme.secondaryColor === '#6b7aee', col);
     check('Proponer: logo de prueba que falta y respuesta larga sin alternativas', P(/no para .*boom/) && P(/sin otras válidas/));
@@ -176,7 +176,7 @@ const mc = (statement, options, correct) => ({ content: { statement, options, co
 
     // Las propuestas calculadas se pueden aplicar tal cual
     for (const c of pos.propuesta.cambios) await call('editar_pregunta', { question_id: c.question_id, content: c.content });
-    await call(empty.propuesta.herramienta, { round_id: empty.propuesta.round_id, questions: empty.propuesta.questions });
+    await call(empty.propuesta.herramienta, { round_id: empty.propuesta.round_id, type: empty.propuesta.type, config: empty.propuesta.config });
     await call('editar_juego', { game_id: BID, theme: col.propuesta.theme });
     const after = (await call('revisar_juego', { game_id: BID })).json;
     check('Aplicadas las propuestas (orden, ronda vacía, color) → esos avisos desaparecen', !after.proponer.some(x => x.round_id === q[0].id && /siempre la/.test(x.que)) && !after.proponer.some(x => /no tiene preguntas/.test(x.que)) && !after.proponer.some(x => /secondaryColor/.test(x.que)) && !after.estructura.warnings.some(w => /no tiene preguntas/.test(w)), after.proponer.map(x => x.que));
