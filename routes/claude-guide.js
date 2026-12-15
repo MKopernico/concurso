@@ -110,7 +110,7 @@ const TYPES = {
     },
     otras: {
         label: 'Otras pruebas',
-        what: 'Pruebas que se juegan en la sala sin iPads (patata caliente, adivina el refrán, mímica…) o fuera del programa. La ronda es la prueba: sale en el menú con su logo y, al lanzarla, en la pantalla. Cada pregunta (de 0 a N) enseña unas instrucciones o una foto, y la respuesta (texto y/o foto) queda oculta hasta «Mostrar respuesta». Sin pulsador ni cuenta atrás: los puntos los da el coordinador a mano.',
+        what: 'Pruebas que se juegan en la sala sin iPads (patata caliente, adivina el refrán, mímica…) o fuera del programa. La ronda es la prueba: sale en el menú con su logo y, al lanzarla, en la pantalla. Cada pregunta (de 0 a N) enseña unas instrucciones o una foto, y la respuesta (texto y/o foto) queda oculta hasta «Mostrar respuesta». Sin pulsador ni cuenta atrás: el coordinador marca quién gana (uno o varios) y se le suman los puntos de la pregunta (config.points) o, si no tiene, los de la ronda (500 por defecto; también en una ronda sin preguntas).',
         content: '{ statement?: "instrucciones o enunciado", image?: "/uploads/images/…", answer?: "respuesta", answer_image?: "/uploads/images/… (foto de la respuesta)" } (al menos uno)',
         example: { statement: 'Refrán 3: «A quien madruga…»', answer: 'Dios le ayuda' },
         tips: 'Pon el logo de cada prueba en su ronda (config.logo): así cada prueba de sala sale con el suyo sin gastar tipos. Una ronda sin preguntas vale (solo se ve el logo): no la rellenes con preguntas vacías. Un refrán, una pista o una ronda de mímica por pregunta.',
@@ -179,6 +179,7 @@ const POINTS = `# Puntos
 - Config de ronda: { points: 500, fastestExtra: true, penalty: 0, time: segundos }. Una pregunta puede llevar los suyos en su config ({ points, fastestExtra, time, penalty }).
 - Pruebas con tiempo (multirespuesta, Precio, Boom, Identidad, Cifras, Letras, abierta con tiempo): acertar da la mitad fija y la otra mitad según la rapidez; +10 % (fastestExtra) al más rápido de los que lo aciertan todo.
 - Pulsador, Ruleta, Adivina la imagen, Imagen fija, Canción: los puntos enteros al acertar (sin tiempo). Imagen que se aclara: según lo nítida que estaba.
+- Otras pruebas: los puntos enteros a cada equipo que el coordinador marque como ganador (sin extra ni penalización).
 - Identidad: parte proporcional a las parejas acertadas. Respuesta abierta: proporcional a las subpreguntas acertadas + extra al que más acierta.
 - penalty: puntos que se restan al fallar (sobre todo en pulsador). Por defecto 0.
 - Premio (bono) en una pregunta, en su config: premio: { tipo: "freeze" } (congelar a un rival), { tipo: "lock_all" } (congelar a todos), { tipo: "puntos", cantidad: 50 }, { tipo: "anuncio", texto?: "…", imagenUrl?: "/uploads/images/…" }. Úsalo con moderación (1-2 por juego).

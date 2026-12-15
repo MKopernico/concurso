@@ -311,8 +311,8 @@ const EXAMPLE_ROUNDS = [
     ['Ejemplo · Cifras', 'cifras', 60, 500, 'si', 0, '', ''],
     ['Ejemplo · Letras', 'letras', 60, 500, 'si', 0, '', ''],
     ['Ejemplo · Tabú', 'tabu', 60, 500, 'si', 0, '', ''],
-    ['Ejemplo · Patata caliente', 'otras', '', '', '', 0, '', ''],
-    ['Ejemplo · Adivina el refrán', 'otras', '', '', '', 0, '', ''],
+    ['Ejemplo · Patata caliente', 'otras', '', 500, '', 0, '', ''],
+    ['Ejemplo · Adivina el refrán', 'otras', '', 500, '', 0, '', ''],
 ];
 const EXAMPLE_ROWS = {
     multirespuesta: [['Ejemplo · Multirespuesta', '¿Cuál es el río más largo de la península ibérica?', 'Ebro', 'Tajo', 'Duero', 'Guadalquivir', '', '2', 'El Tajo mide unos 1.007 km.', 20, 500, 'si', 0]],

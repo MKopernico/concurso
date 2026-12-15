@@ -262,6 +262,7 @@ function snapshotOf(state) {
         completedRounds: ds.completedRounds,
         bonoLog: ds.bonoLog,
         questionResults: ds.questionResults || {},
+        otrasAwards: ds.otrasAwards || {},
         bloqueoGlobal: !!state.bloqueoGlobal,
         noScreen: !!ds.noScreen,
         audioOn: ds.audioOn || 'sala',
@@ -286,6 +287,7 @@ function restoreSnapshot(s, json) {
     s.director.completedRounds = Array.isArray(snap.completedRounds) ? snap.completedRounds : [];
     s.director.bonoLog = Array.isArray(snap.bonoLog) ? snap.bonoLog : [];
     s.director.questionResults = (snap.questionResults && typeof snap.questionResults === 'object') ? snap.questionResults : {};
+    s.director.otrasAwards = (snap.otrasAwards && typeof snap.otrasAwards === 'object') ? snap.otrasAwards : {};
     s.bloqueoGlobal = !!snap.bloqueoGlobal;
     if (typeof snap.noScreen === 'boolean') s.director.noScreen = snap.noScreen;
     if (snap.audioOn === 'ipads' || snap.audioOn === 'sala') s.director.audioOn = snap.audioOn;
@@ -382,8 +384,9 @@ function publicView(state) {
     // cada actualización hacía que, tras cientos de preguntas, todo fuera cada vez más lento.
     // El registro tampoco viaja entero en cada actualización (puede tener cientos de entradas):
     // solo el contador y las 5 últimas; el panel lo pide completo con 'director:get_log'.
-    const { questionResults, bonoLog, abiertaWip, ...ds } = rest.director || {};
+    const { questionResults, bonoLog, abiertaWip, otrasAwards, ...ds } = rest.director || {};
     rest.director = ds;
+    ds.otras = otrasView(state); // Otras pruebas: ganadores de la prueba en curso (no el mapa entero)
     const log = Array.isArray(bonoLog) ? bonoLog : [];
     ds.logCount = typeof ds.logCount === 'number' ? ds.logCount : log.length;
     ds.bonoLog = log.slice(-5);
@@ -1015,6 +1018,45 @@ function isNoTimerRound(ds) {
     return !!(ds.currentRound && NO_TIMER_TYPES.has(ds.currentRound.type));
 }
 
+// Pruebas que se abren antes de jugar («Abrir opciones», «Iniciar tiempo», «Empezar las cuentas»,
+// «Empezar»): sin abrirlas no se puede revelar la respuesta (Letras cerrada sí: ya corrige)
+const OPEN_FIRST_TYPES = new Set(['multirespuesta', 'boom', 'identidad', 'precio', 'cifras', 'letras']);
+function needsOpenFirst(ds) {
+    const type = ds.currentRound && ds.currentRound.type;
+    if (!OPEN_FIRST_TYPES.has(type) || ds.optionsRevealed) return false;
+    return !(type === 'letras' && ds.letras);
+}
+
+// ── Otras pruebas: puntos al que gana ──
+// ds.otrasAwards = { clave: { teamId: puntos sumados } }; clave = id de la pregunta o «r:<ronda>»
+// en una prueba sin preguntas (se da en la intro). Se guarda lo que se sumó para quitar
+// exactamente eso al desmarcar, y se recuerda toda la partida (volver a la prueba no suma otra vez).
+function otrasKey(ds) {
+    if (!ds.currentRound || ds.currentRound.type !== 'otras') return null;
+    const q = ds.questions[ds.currentQuestionIdx];
+    if ((ds.phase === 'question' || ds.phase === 'answer_revealed') && q) return String(q.id);
+    if (ds.phase === 'round_intro' && !(ds.questions || []).length) return 'r:' + ds.currentRoundId;
+    return null;
+}
+function otrasPoints(state) {
+    const ds = state.director;
+    if (ds.questions[ds.currentQuestionIdx] && ds.phase !== 'round_intro') return getQuestionConfig(state).points;
+    return QV.questionPoints('otras', {}, ds.currentRound ? parseJson(ds.currentRound.config) : {});
+}
+// Resultados de la prueba en curso: solo los que ganaron (los demás no «fallan»: no jugaban)
+function otrasScores(state) {
+    const ds = state.director, key = otrasKey(ds);
+    const aw = (key && ds.otrasAwards && ds.otrasAwards[key]) || {};
+    const out = {};
+    for (const [tid, pts] of Object.entries(aw)) out[tid] = { answer: 'Ganó la prueba', correct: true, points: pts, otras: true };
+    return out;
+}
+function otrasView(state) {
+    const ds = state.director, key = otrasKey(ds);
+    if (!key) return null;
+    return { key, points: otrasPoints(state), winners: Object.assign({}, (ds.otrasAwards && ds.otrasAwards[key]) || {}) };
+}
+
 // Cierra la pregunta en curso: puntúa automáticamente según el tipo, revela y guarda el
 // resultado. Si la pregunta ya no está en fase 'question' no hace nada (nunca puntúa dos veces).
 // Respuesta abierta va en dos pasos: la primera vez (fin del tiempo, «Revelar» con los equipos
@@ -1504,6 +1546,9 @@ function computeLastQuestionScores(state) {
         }
     }
 
+    // Otras pruebas: los que ganaron (con los puntos que se les dieron)
+    if (roundType === 'otras') Object.assign(results, otrasScores(state));
+
     // Mark teams that didn't answer
     for (const eq of state.equipos) {
         if (!results[eq.id]) {
@@ -1649,12 +1694,13 @@ function playerView(state, forPlayers) {
         imagePuzzle: ds.imagePuzzle,
         optionsRevealed: ds.optionsRevealed,
         completedRounds: ds.completedRounds,
-        lastQuestionScores: ds.cifras ? cifrasScoresView(ds, forPlayers) : ds.letras ? letrasScoresView(ds, forPlayers) : abiertaScoresView(ds, forPlayers),
+        lastQuestionScores: (ds.currentRound && ds.currentRound.type === 'otras') ? otrasScores(state) : ds.cifras ? cifrasScoresView(ds, forPlayers) : ds.letras ? letrasScoresView(ds, forPlayers) : abiertaScoresView(ds, forPlayers),
         questionKey: (ds.currentRoundId || '') + ':' + ds.currentQuestionIdx + ':' + (ds.questionEpoch || 0), // cambia también al relanzar la misma pregunta
         buzzerFailed: ds.buzzerFailed || [],
         buzzerWinner: ds.buzzerWinner || null, // equipo que acertó en el pulsador (para mostrar el resultado)
         buzzerPoints: ds.buzzerPoints || 0,
         showTeamResults: ds.showTeamResults,
+        otras: otrasView(state), // Otras pruebas: quién ha ganado y cuántos puntos vale
         scoreboardVisible: ds.scoreboardVisible,
         qrVisible: ds.qrVisible,
         qrPass: ds.qrVisible ? ds.qrPass : null,
@@ -2923,6 +2969,9 @@ function attachSocketHandlers(io) {
         socket.on('director:reveal_answer', () => {
             // Solo con una pregunta en curso (antes, una R a destiempo revelaba y puntuaba)
             if (state.director.phase !== 'question') return;
+            // Ni antes de empezar: en las pruebas que se abren (opciones, tiempo, cuentas) revelar
+            // sin haberlas abierto se comía la pregunta por un toque a destiempo
+            if (needsOpenFirst(state.director)) return;
             stopTimer(state, gameId, io);
             finalizeQuestion(state);
             broadcastDirector(io, gameId, state);
@@ -3484,6 +3533,37 @@ function attachSocketHandlers(io) {
             state._preCountdownHandle = handle;
         });
 
+        // Otras pruebas: marcar (o desmarcar) un equipo como ganador suma (o quita) los puntos
+        // de la prueba del tirón. `key` = la prueba que tenía delante el coordinador al tocar.
+        socket.on('director:otras_award', (data) => {
+            const ds = state.director;
+            const key = otrasKey(ds);
+            if (!key || !data || data.key !== key || !data.teamId) return;
+            if (!state.equipos.some(e => e.id === data.teamId)) return;
+            if (!ds.otrasAwards) ds.otrasAwards = {};
+            const aw = ds.otrasAwards[key] || (ds.otrasAwards[key] = {});
+            if (!ds.scores[data.teamId]) ds.scores[data.teamId] = 0;
+            let pts;
+            if (Object.prototype.hasOwnProperty.call(aw, data.teamId)) {
+                pts = -aw[data.teamId];
+                delete aw[data.teamId];
+                if (!Object.keys(aw).length) delete ds.otrasAwards[key];
+            } else {
+                pts = otrasPoints(state);
+                aw[data.teamId] = pts;
+            }
+            ds.scores[data.teamId] += pts;
+            if (pts !== 0) logAction(state, { action: 'points', team: teamName(state, data.teamId), pts });
+            if (ds.phase !== 'round_intro') {
+                const lqs = {};
+                for (const eq of state.equipos) lqs[eq.id] = { answer: null, correct: false, points: 0, noAnswer: true };
+                ds.lastQuestionScores = Object.assign(lqs, otrasScores(state));
+                const q = ds.questions[ds.currentQuestionIdx];
+                if (q && ds.questionResults && ds.questionResults[q.id]) ds.questionResults[q.id].lastQuestionScores = ds.lastQuestionScores;
+            }
+            broadcastDirector(io, gameId, state);
+        });
+
         socket.on('director:toggle_team_results', () => {
             state.director.showTeamResults = !state.director.showTeamResults;
             broadcastDirector(io, gameId, state);
@@ -3557,7 +3637,7 @@ function attachSocketHandlers(io) {
             ds.showTeamResults = false;
             ds.scoreboardVisible = false;
             ds.qrVisible = false;
-            ds.questionResults = {}; ds.abiertaWip = {};
+            ds.questionResults = {}; ds.abiertaWip = {}; ds.otrasAwards = {};
             ds.picDone = []; ds.picRank = {}; ds.picLast = null; state._picDrawings = null;
             ds.premioAnuncioVisible = false; ds.premioGanadorVisible = false; ds.premioGanadorTeam = null; ds.premioGanadorTipo = null; ds.premioGanadorExtra = null;
             stopTimer(state, gameId, io);
@@ -3603,7 +3683,7 @@ function attachSocketHandlers(io) {
             ds.showTeamResults = false;
             ds.scoreboardVisible = false;
             ds.qrVisible = false;
-            ds.questionResults = {}; ds.abiertaWip = {};
+            ds.questionResults = {}; ds.abiertaWip = {}; ds.otrasAwards = {};
             ds.picDone = []; ds.picRank = {}; ds.picLast = null; state._picDrawings = null;
             ds.premioAnuncioVisible = false; ds.premioGanadorVisible = false; ds.premioGanadorTeam = null; ds.premioGanadorTipo = null; ds.premioGanadorExtra = null;
             state.bloqueoGlobal = false;

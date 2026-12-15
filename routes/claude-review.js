@@ -207,7 +207,7 @@ function reviewGame(tree, h = {}) {
             if (mk) { if (!mediaIndex.has(mk)) mediaIndex.set(mk, []); mediaIndex.get(mk).push({ where, ids }); }
 
             if (r.type === 'multirespuesta') {
-                const opts = c.options || [], corr = c.correct || [];
+                const opts = c.options || [], corr = Array.isArray(c.correct) ? c.correct : (c.correct != null ? [c.correct] : []); // un juego antiguo puede traer un número
                 const long = opts.map((o, i) => ({ o, i })).filter(x => x.o.length > LONG_OPTION);
                 if (long.length) P('aviso', where, `opciones largas (en el iPad se leen mal; ideal < ${LONG_OPTION}): ${long.map(x => `${LETTERS[x.i]} «${cut(x.o, 50)}» (${x.o.length})`).join(', ')}: ${shorter}`, ids);
                 const seen = new Map();

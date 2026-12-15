@@ -3226,6 +3226,8 @@ function renderRevealed() {
         else if (w && w === me) res = { cls: 'win', html: '✅ ¡ACERTASTE!' + pts(ps.buzzerPoints) };
         else if (failed) res = { cls: 'lose', html: '❌ FALLASTE' + (w ? '<div class="reveal-sub">Acertó el equipo ' + esc(teamName(w)) + '</div>' : '') };
         else if (w) res = { cls: 'info', html: '🔔 Acertó el equipo ' + esc(teamName(w)) };
+        // Otras pruebas: el coordinador marcó a este equipo como ganador
+        if (type === 'otras' && mine && mine.correct) res = { cls: 'win', html: '🏆 ¡HABÉIS GANADO!' + pts(mine.points) };
     }
     if (mineHtml !== null) { mineEl.innerHTML = mineHtml; mineCard.style.display = ''; }
     else { mineEl.innerHTML = ''; mineCard.style.display = 'none'; }

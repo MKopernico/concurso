@@ -739,7 +739,7 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
             <p id="otras-round-note" style="display:none; font-size:12px; color:var(--text2); line-height:1.5; margin:-4px 0 12px">
                 Cada ronda es una prueba de sala (patata caliente, adivina el refrán…): pon su <b>logo en la ronda</b>, abajo.
                 Puede ir <b>sin preguntas</b> (solo se ve el logo) o con una pregunta por paso, con instrucciones y respuesta opcionales (texto y foto).
-                Sin pulsador ni tiempo: los puntos se dan a mano en el coordinador.
+                Sin pulsador ni tiempo: en el coordinador marcas quién gana y se le suman los <b>puntos</b> de abajo del tirón (cada pregunta puede llevar los suyos).
             </p>
             <div class="field-row-3" id="round-points-row">
                 <div class="field" id="field-cfg-time"><label>Tiempo (seg)</label><input type="number" name="cfg_time" value="30" min="5"></div>
@@ -1694,7 +1694,7 @@ function renderRounds() {
             </div>
             <div class="card-meta">
                 ${r.config.time && r.type !== 'otras' ? `<span>⏱ ${r.config.time}s</span>` : ''}
-                ${r.type === 'otras' ? '<span>✋ Puntos a mano</span>' : `<span>🎯 ${QuestionValidation.roundPoints(r.type, r.config)} pts</span>`}
+                ${r.type === 'otras' ? `<span>🏆 ${QuestionValidation.roundPoints(r.type, r.config)} pts al que gana</span>` : `<span>🎯 ${QuestionValidation.roundPoints(r.type, r.config)} pts</span>`}
                 ${QuestionValidation.fastestExtraOf({}, r.config) && !NO_EXTRA_TYPES[r.type] ? '<span>⚡ extra al más rápido</span>' : ''}
                 ${r.config.logo ? `<span>🖼️ Logo</span>` : ''}
                 ${r.config.background ? `<span>🎨 Fondo</span>` : ''}
@@ -1723,10 +1723,10 @@ function toggleTimeField(type) {
     document.getElementById('tabu-round-help').style.display = tabu ? '' : 'none';
     document.getElementById('pic-round-help').style.display = tabu ? 'none' : '';
     syncPicRoundFields();
-    // Otras pruebas: sin tiempo, puntos ni penalización (los puntos se dan a mano)
+    // Otras pruebas: sin tiempo ni penalización; los puntos son los que se suman al que gana
     var otras = type === 'otras';
     document.getElementById('otras-round-note').style.display = otras ? '' : 'none';
-    document.getElementById('round-points-row').style.display = otras ? 'none' : '';
+    document.getElementById('field-cfg-time').style.display = otras ? 'none' : '';
     document.getElementById('field-cfg-penalty').style.display = otras ? 'none' : '';
     if (isPic || type === 'cifras' || type === 'letras') {
         el.style.opacity = ''; el.title = '';
@@ -1954,7 +1954,7 @@ function renderRoundDetail() {
                     ${typeBadge(r.type)}
                     <span>${(r.questions||[]).length} preguntas</span>
                     ${r.config.time && r.type !== 'otras' ? `<span>⏱ ${r.config.time}s</span>` : ''}
-                    ${r.type === 'otras' ? '<span>✋ Puntos a mano</span>' : `<span>🎯 ${QuestionValidation.roundPoints(r.type, r.config)} pts</span>`}
+                    ${r.type === 'otras' ? `<span>🏆 ${QuestionValidation.roundPoints(r.type, r.config)} pts al que gana</span>` : `<span>🎯 ${QuestionValidation.roundPoints(r.type, r.config)} pts</span>`}
                 </div>
             </div>
         </div>
@@ -2051,8 +2051,8 @@ function openQuestionModal(question = null) {
     const type = currentRound.type;
     const isEdit = !!question;
     form.q_fastestExtra.closest('.field').style.display = NO_EXTRA_TYPES[type] ? 'none' : '';
-    // Otras pruebas: sin tiempo ni puntos (se dan a mano)
-    document.getElementById('q-cfg-row').style.display = type === 'otras' ? 'none' : '';
+    // Otras pruebas: sin tiempo; los puntos (si no, los de la ronda) son los que se suman al que gana
+    form.q_time.closest('.field').style.display = type === 'otras' ? 'none' : '';
     document.getElementById('modal-question-title').textContent = isEdit ? 'Editar pregunta' : `Nueva pregunta · ${TYPE_LABELS[type]}`;
 
     if (isEdit) {

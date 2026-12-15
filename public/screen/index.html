@@ -1380,7 +1380,9 @@ function renderPhase(phaseChanged, newQuestion, optionsJustRevealed) {
 
     // Hide team results overlay when not in answer_revealed
     if (phase !== 'answer_revealed') {
-        document.getElementById('teamResultsOverlay').classList.remove('active');
+        // Otras pruebas: los ganadores pueden salir sin respuesta revelada (o en la intro, sin preguntas)
+        if (type === 'otras' && ps.otras) renderTeamResultsOverlay();
+        else document.getElementById('teamResultsOverlay').classList.remove('active');
     }
 
     if (phase === 'lobby') {
@@ -2751,12 +2753,17 @@ function renderRevealedInPlace() {
 function renderTeamResultsOverlay() {
     var overlay = document.getElementById('teamResultsOverlay');
     if (!ps) { overlay.classList.remove('active'); return; }
-    if (ps.phase !== 'answer_revealed' || !ps.showTeamResults) {
+    // Otras pruebas: los ganadores se pueden enseñar también sin respuesta o en una prueba sin preguntas
+    var otrasRes = ps.roundType === 'otras' && !!ps.otras;
+    if ((ps.phase !== 'answer_revealed' && !otrasRes) || !ps.showTeamResults) {
         overlay.classList.remove('active');
         return;
     }
     var lqs = ps.lastQuestionScores || {};
     var equipos = ps.equipos || [];
+    // Otras pruebas: solo los que ganan (el resto no jugaba una pregunta: no «falla»)
+    if (otrasRes) equipos = equipos.filter(function(eq) { return lqs[eq.id] && lqs[eq.id].correct; });
+    overlay.querySelector('.tr-title').innerHTML = otrasRes ? '&#127942; ' + (equipos.length === 1 ? 'Ganador' : 'Ganadores') : '&#128101; Resultados';
     var c = ps.question ? (ps.question.content || {}) : {};
     var type = ps.roundType;
     var letters = ['A','B','C','D','E','F','G','H'];

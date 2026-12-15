@@ -266,7 +266,7 @@ function contentToRow(typeDef, roundName, question, round) {
                 rc.picDrawerPoints ?? '', qCfg.time || '', ownPts(typeDef.type, qCfg, round), ownExtra(qCfg)];
         }
         case 'otras':
-            return [roundName, c.statement || '', c.image || '', c.answer || '', c.answer_image || ''];
+            return [roundName, c.statement || '', c.image || '', c.answer || '', c.answer_image || '', ownPts(typeDef.type, qCfg, round)];
         case 'identidad': {
             const pairs = Array.isArray(c.pairs) ? c.pairs : [];
             if (pairs.length === 0) return [[roundName, c.statement || '', '', '', '', '', c.explanation || '', ownPts(typeDef.type, qCfg, round), qCfg.time || '']];
@@ -372,8 +372,8 @@ function buildInstructionRows() {
     rows.push(['  Tabú: una fila por palabra. "prohibidas" = las palabras tabú en una celda separadas por comas (ej: blanco, frío, invierno, copo). "categoria" es opcional.']);
     rows.push(['    "quien_explica": equipo (un equipo explica desde su iPad; los demás pulsan) u organizacion (lee una persona de la organización desde un iPad fijo; pulsan todos).']);
     rows.push(['    "turnos" como en Pictionary. "puntos_explica": puntos para el equipo que explica si alguien acierta (vacío = la mitad de los puntos); con «¡Tabú!» los pierde.']);
-    rows.push(['  Otras pruebas: pruebas de sala sin iPads (patata caliente, refranes…). Una fila por pregunta; todo opcional: "instrucciones", "imagen", "respuesta" e "imagen_respuesta".']);
-    rows.push(['    Una ronda sin preguntas (solo el logo) se crea desde la hoja Rondas. Los puntos se dan a mano en el coordinador.']);
+    rows.push(['  Otras pruebas: pruebas de sala sin iPads (patata caliente, refranes…). Una fila por pregunta; todo opcional: "instrucciones", "imagen", "respuesta", "imagen_respuesta" y "puntos" (vacío = los de la ronda).']);
+    rows.push(['    Una ronda sin preguntas (solo el logo) se crea desde la hoja Rondas. En el coordinador se marca quién gana y se le suman los puntos de la pregunta o de la ronda.']);
     return rows;
 }
 
@@ -729,7 +729,7 @@ const EXCEL_TYPE_DEFS = [
     { sheet: 'Cifras',         type: 'cifras',          columns: ['ronda', 'objetivo', 'numeros', 'nivel', 'usar_todas', 'tiempo', 'puntos', 'extra_mas_rapido'] },
     { sheet: 'Pictionary',     type: 'pictionary',      columns: ['ronda', 'palabra', 'categoria', 'quien_dibuja', 'turnos', 'puntos_dibuja', 'tiempo', 'puntos', 'sin_uso'] },
     { sheet: 'Tabu',           type: 'tabu',            columns: ['ronda', 'palabra', 'prohibidas', 'categoria', 'quien_explica', 'turnos', 'puntos_explica', 'tiempo', 'puntos', 'extra_mas_rapido'] },
-    { sheet: 'Otras pruebas',  type: 'otras',           columns: ['ronda', 'instrucciones', 'imagen', 'respuesta', 'imagen_respuesta'] },
+    { sheet: 'Otras pruebas',  type: 'otras',           columns: ['ronda', 'instrucciones', 'imagen', 'respuesta', 'imagen_respuesta', 'puntos'] },
 ];
 
 // Puntos en el Excel: «puntos» (lo máximo por acertar) y «extra_mas_rapido» (si/no). Los Excel de
@@ -1091,6 +1091,7 @@ function parseExcelSheet(rows, type) {
                 const cell = (v) => String(v == null ? '' : v).trim() || undefined;
                 content = { statement: cell(r[1]), image: cell(r[2]), answer: cell(r[3]), answer_image: cell(r[4]) };
                 if (!content.statement && !content.image && !content.answer && !content.answer_image) content = undefined;
+                else if (r[5] !== '' && r[5] != null && isFinite(Number(r[5]))) qConfig.basePoints = Number(r[5]); // «puntos» del que gana
                 break;
             }
             case 'cancion': {

@@ -152,7 +152,7 @@ var PV = (function () {
             return '<div class="pv-card pv-warn pv-note" style="font-size:17px">&#128683; <b>¡Tabú!</b> ' + (tp.mode === 'equipos' && tp.drawer
                 ? esc(teamName(tp.drawer)) + (lost ? ' pierde <b>' + lost + '</b> puntos' : ' no pierde puntos') : 'Palabra anulada, sin puntos') + '</div>';
         }
-        if (t === 'otras') return d.phase === 'answer_revealed' || d.phase === 'question' ? '<div class="pv-card pv-note">Prueba de sala: los puntos se dan a mano.</div>' : '';
+        if (t === 'otras') return otrasAwardHtml();
         if (d.phase === 'answer_revealed') {
             var lqs = d.lastQuestionScores || {};
             var list = S.equipos.map(function (e) { return { team: e, r: lqs[e.id] || {} }; })
@@ -166,6 +166,21 @@ var PV = (function () {
             return html + '</div></div>';
         }
         return '';
+    }
+
+    // Otras pruebas: quién gana (tocar suma los puntos de la prueba; otra vez, los quita)
+    function otrasAwardHtml() {
+        var d = D(), o = d.otras;
+        if (!o) return '';
+        var w = o.winners || {}, n = Object.keys(w).length;
+        if (!S.equipos.length) return '<div class="pv-card pv-note">Todavía no hay equipos.</div>';
+        return '<div class="pv-card"><h3>&#127942; ¿Quién gana? · +' + o.points + ' puntos (toca para sumar o quitar)</h3><div class="pv-grid pv-pick">' + S.equipos.map(function (e) {
+            var on = Object.prototype.hasOwnProperty.call(w, e.id);
+            return btn((on ? '&#10004; ' : '') + esc(e.nombre) + (on ? '<small>+' + w[e.id] + '</small>' : ''),
+                function () { emit('director:otras_award', { teamId: e.id, key: o.key }); }, 'pv-tile' + (on ? ' on' : ''));
+        }).join('') + '</div><div class="pv-sec" style="margin-top:10px">'
+            + btn('&#128101; ' + (d.showTeamResults ? 'Ocultar ganadores' : 'Mostrar ganadores en la sala'), function () { emit('director:toggle_team_results'); },
+                d.showTeamResults ? 'btn-ghost active' : 'btn-ghost', !n && !d.showTeamResults ? ' disabled' : '') + '</div></div>';
     }
 
     // ── Pruebas con mando propio, en grande (antes iban al panel del coordinador) ──
@@ -295,7 +310,7 @@ var PV = (function () {
                 add('&#8634;', function () { emit('director:video_command', { action: 'restart' }); });
             }
         } else if (d.phase === 'answer_revealed') {
-            add('&#128101; Resultados en pantalla', function () { emit('director:toggle_team_results'); }, d.showTeamResults ? 'btn-ghost active' : null);
+            if (t !== 'otras') add('&#128101; Resultados en pantalla', function () { emit('director:toggle_team_results'); }, d.showTeamResults ? 'btn-ghost active' : null);
             if (t === 'abierta' || (t === 'letras' && d.letras)) add('&#9997;&#65039; Rectificar', function () { openSheet('fix'); });
         }
         if (inQuestion()) {
@@ -335,6 +350,7 @@ var PV = (function () {
             var r = d.currentRound || {};
             html += '<div class="pv-card pv-big"><div class="l">' + esc(label(r.type)) + '</div><div class="n" style="font-size:32px">' + esc(r.name || '') + '</div>'
                 + '<div class="l">' + (d.questions || []).length + ((d.questions || []).length === 1 ? ' pregunta' : ' preguntas') + ' · los jugadores ven la intro</div></div>';
+            if (r.type === 'otras') html += otrasAwardHtml(); // prueba sin preguntas: se da aquí
         } else if (d.phase === 'question' || d.phase === 'answer_revealed') {
             var idx = d.currentQuestionIdx, total = (d.questions || []).length;
             html += '<div class="pv-sec">' + btn('&#9664; Anterior', function () { emit('director:prev_question'); }, 'btn-ghost', idx <= 0 ? ' disabled' : '')

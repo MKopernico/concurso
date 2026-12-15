@@ -149,6 +149,16 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .pic-team small { font-weight: 500; color: var(--text2); font-size: 11px; }
 .pic-team.on { border-color: var(--gold, #facc15); background: rgba(250,204,21,.15); }
 .pic-team.off { opacity: .55; }
+/* Otras pruebas: quién gana (suma los puntos de la prueba del tirón) */
+.otras-award { margin: 12px auto 0; width: 100%; max-width: 920px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; text-align: left; }
+.otras-award h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.otras-award h4 .oa-pts { color: var(--success); font-size: 15px; letter-spacing: 0; }
+.oa-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 34vh; overflow-y: auto; }
+.oa-team { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface2); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.oa-team img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.oa-team small { font-weight: 700; color: var(--success); font-size: 12px; }
+.oa-team.on { border-color: var(--success); background: rgba(34,197,94,.18); }
+.oa-foot { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text2); }
 .pic-pad-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
 .pic-pad-ok { color: var(--success); font-weight: 700; }
 .pic-pad-no { color: var(--danger); font-weight: 700; }
@@ -1131,6 +1141,7 @@ body.round-type-karaoke #headerTimer { display: none !important; }
                 <button class="btn-ghost btn-sm" onclick="markRoundComplete()">&#10004; Marcar ronda completada</button>
             </div>
             <div id="dirIdentidadStatus" style="display:none; margin-top:10px; text-align:center; font-size:13px; color:var(--text2);"></div>
+            <div class="otras-award" id="otrasAwardQ" style="display:none"></div>
         </div>
 
         <!-- Phase: Answer revealed -->
@@ -1155,6 +1166,7 @@ body.round-type-karaoke #headerTimer { display: none !important; }
             </div>
             <div id="abiertaAnswerPanel" style="display:none; margin-top:10px;"></div>
             <div id="letrasAnswerPanel" style="display:none; margin-top:10px;"></div>
+            <div class="otras-award" id="otrasAwardA" style="display:none"></div>
             <div id="teamResultsPanel"></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:8px;">
                 <button class="btn-success" id="btnAnswerNextBig" onclick="handleNextQuestion()">Siguiente pregunta &#9654;</button>
@@ -1171,6 +1183,7 @@ body.round-type-karaoke #headerTimer { display: none !important; }
                 <h2 id="introTitle" style="font-size:28px;color:var(--accent);">-</h2>
                 <span id="introType" class="round-type" style="font-size:13px;">-</span>
                 <p id="introSub" style="color:var(--text2);">Los jugadores ven la pantalla de intro de ronda.</p>
+                <div class="otras-award" id="otrasAwardIntro" style="display:none"></div>
                 <button class="btn-success btn-lg" id="introStartBtn" onclick="emit('director:start_round')">&#9654; Empezar ronda</button>
                 <button class="btn-ghost btn-sm" onclick="emit('director:show_home')">&#8592; Volver al Home</button>
             </div>
@@ -1550,6 +1563,7 @@ function render() {
     else if (phase === 'question') renderQuestion();
     else if (phase === 'answer_revealed') renderAnswerRevealed();
     else if (phase === 'round_end') renderRoundEnd();
+    renderOtrasAward();
 
     // Reset pulsador answer toggle on question change
     if (ds.currentQuestionIdx !== _prevQIdx) {
@@ -1816,11 +1830,11 @@ function renderRoundIntro() {
     // Otras pruebas sin preguntas: en la sala solo se ve el logo; se juega, se dan los puntos a mano y se termina
     var startBtn = document.getElementById('introStartBtn');
     if (ds.currentRound.type === 'otras' && !ds.questions.length) {
-        document.getElementById('introSub').textContent = 'Prueba de sala: en la pantalla se ve su logo. Da los puntos a mano (toca un equipo) y termina la ronda.';
+        document.getElementById('introSub').textContent = 'Prueba de sala: en la pantalla se ve su logo. Al acabar, marca abajo quién gana (suma sus puntos) y termina la ronda.';
         startBtn.innerHTML = '&#10003; Terminar ronda';
         startBtn.onclick = function() { handleFinishRound(); };
     } else {
-        if (ds.currentRound.type === 'otras') document.getElementById('introSub').textContent = ds.questions.length + (ds.questions.length === 1 ? ' paso' : ' pasos') + ' · prueba de sala: los puntos se dan a mano';
+        if (ds.currentRound.type === 'otras') document.getElementById('introSub').textContent = ds.questions.length + (ds.questions.length === 1 ? ' paso' : ' pasos') + ' · prueba de sala: en cada paso marcas quién gana y suma sus puntos';
         startBtn.innerHTML = '&#9654; Empezar ronda';
         startBtn.onclick = function() { emit('director:start_round'); };
     }
@@ -2221,10 +2235,13 @@ function renderQuestionPrecio() {
         btnRevealOpts.disabled = true;
         btnRevealOpts.textContent = 'Tiempo en curso...';
         btnRevealAns.disabled = false;
+        btnRevealAns.innerHTML = '&#128064; Revelar respuesta';
     } else {
+        // Sin empezar: «Revelar» bloqueado (está al lado de «Iniciar tiempo» y se tocaba sin querer)
         btnRevealOpts.disabled = false;
         btnRevealOpts.innerHTML = '&#9654; Iniciar tiempo';
-        btnRevealAns.disabled = false;
+        btnRevealAns.disabled = true;
+        btnRevealAns.innerHTML = '&#128064; Revelar respuesta';
     }
 
     // Cuántos equipos han respondido (hasta revelar)
@@ -2803,6 +2820,10 @@ function renderQuestion() {
     var btnRA = document.getElementById('btnRevealAnswer');
     btnRA.innerHTML = roundType2 === 'otras' ? '&#128064; Mostrar respuesta en la sala' : roundType2 !== 'letras' ? '&#128064; Revelar respuesta' : ds.letras ? '&#128064; Revelar (de la más corta a la más larga)' : '&#9209; Cerrar y corregir';
     btnRA.style.display = (roundType2 === 'otras' && !c.answer && !c.answer_image) ? 'none' : '';
+    // Sin abrir la pregunta no se puede revelar: un toque a destiempo se comía la pregunta
+    var raLocked = revealLocked(ds);
+    btnRA.disabled = raLocked;
+    btnRA.title = raLocked ? 'Primero, «' + btnRevealOpts.textContent.replace(/^\W+/, '') + '»' : '';
     if (roundType2 === 'otras') {
         // Prueba de sala: instrucciones (texto y/o foto); la respuesta solo la ve el coordinador hasta mostrarla
         document.getElementById('questionStatement').textContent = c.statement || (c.image ? '' : 'Prueba de sala');
@@ -3295,8 +3316,13 @@ function renderAnswerRevealed() {
     // Team results breakdown (always visible in director)
     renderTeamResults();
 
+    // Otras pruebas: «Resultados por equipo» y «Mostrar resultados» van en el panel de ganadores
+    var isOtrasA = roundType === 'otras';
+    document.getElementById('teamResultsPanel').style.display = isOtrasA ? 'none' : '';
+
     // Toggle button state for "Mostrar resultados"
     var btnTR = document.getElementById('btnShowTeamResults');
+    btnTR.style.display = isOtrasA ? 'none' : '';
     if (ds.showTeamResults) {
         btnTR.classList.add('active');
         btnTR.innerHTML = '&#128101; Ocultar resultados';
@@ -3400,6 +3426,44 @@ function renderCifrasQuestion(ds, c) {
         + (ds.optionsRevealed ? '<div style="font-size:13px; color:var(--text2); margin-bottom:6px; text-align:center">&#10003; <strong>' + sent + ' de ' + S.equipos.length + '</strong> equipos han enviado · al cerrar, lo que tengan sin enviar cuenta</div>' : '')
         + '<div class="cf-dir-teams">' + rows + '</div></div>';
 }
+
+// Pruebas que se abren antes de jugar: «Revelar» no hace nada hasta abrirlas (igual en el servidor)
+var OPEN_FIRST_DIR = { multirespuesta: 1, boom: 1, identidad: 1, precio: 1, cifras: 1, letras: 1 };
+function revealLocked(ds) {
+    var t = ds && ds.currentRound ? ds.currentRound.type : '';
+    return !!(OPEN_FIRST_DIR[t] && !ds.optionsRevealed && !(t === 'letras' && ds.letras));
+}
+
+// Otras pruebas: quién gana. Tocar un equipo le suma los puntos de la prueba; otra vez, se los
+// quita. «Mostrar ganadores» los enseña en la pantalla de sala.
+var OTRAS_AWARD_EL = { round_intro: 'otrasAwardIntro', question: 'otrasAwardQ', answer_revealed: 'otrasAwardA' };
+function renderOtrasAward() {
+    var ds = S.director, o = ds && ds.otras;
+    Object.keys(OTRAS_AWARD_EL).forEach(function(ph) {
+        var el = document.getElementById(OTRAS_AWARD_EL[ph]);
+        if (!o || ds.phase !== ph) { el.style.display = 'none'; el._h = ''; return; }
+        var w = o.winners || {}, n = Object.keys(w).length;
+        var html = '<h4>&#127942; ¿Quién gana? <span class="oa-pts">+' + o.points + ' puntos</span></h4>';
+        if (!S.equipos.length) html += '<div class="oa-foot">Todavía no hay equipos.</div>';
+        else {
+            html += '<div class="oa-list">' + S.equipos.map(function(e) {
+                var on = Object.prototype.hasOwnProperty.call(w, e.id);
+                return '<button type="button" class="oa-team' + (on ? ' on' : '') + '" data-oa-team="' + esc(e.id) + '" data-oa-key="' + esc(o.key) + '">'
+                    + (on ? '&#10004; ' : '') + (e.photo_url ? '<img src="' + esc(e.photo_url) + '" alt="">' : '') + esc(e.nombre)
+                    + (on ? ' <small>+' + w[e.id] + '</small>' : '') + '</button>';
+            }).join('') + '</div>';
+            html += '<div class="oa-foot"><span>' + (n ? n + (n === 1 ? ' equipo ganador' : ' equipos ganadores') + ' · toca otra vez para quitar los puntos' : 'Toca el equipo que gana: suma los puntos al momento. Puede ganar más de uno.') + '</span>'
+                + '<button type="button" class="btn-ghost btn-sm' + (ds.showTeamResults ? ' active' : '') + '" data-oa-show' + (!n && !ds.showTeamResults ? ' disabled title="Marca antes quién gana"' : '') + '>&#128101; ' + (ds.showTeamResults ? 'Ocultar ganadores' : 'Mostrar ganadores en la sala') + '</button></div>';
+        }
+        if (el._h !== html) { el.innerHTML = html; el._h = html; }
+        el.style.display = '';
+    });
+}
+document.addEventListener('click', function(e) {
+    var b = e.target.closest && e.target.closest('[data-oa-team]');
+    if (b) { emit('director:otras_award', { teamId: b.dataset.oaTeam, key: b.dataset.oaKey }); return; }
+    if (e.target.closest && e.target.closest('[data-oa-show]')) emit('director:toggle_team_results');
+});
 
 function renderTeamResults() {
     var ds = S.director;
@@ -5332,7 +5396,7 @@ document.addEventListener('keydown', function(e) {
         e.preventDefault();
         if (ds.phase === 'question' && !_NO_TIMER_TYPES[type]) emit('director:start_timer');
     }
-    if ((e.key === 'r' || e.key === 'R') && ds.phase === 'question') emit('director:reveal_answer');
+    if ((e.key === 'r' || e.key === 'R') && ds.phase === 'question' && !revealLocked(ds)) emit('director:reveal_answer');
     if ((e.key === 'b' || e.key === 'B') && ds.phase === 'question') emit('director:open_buzzer');
     if (e.key === 'Escape') {
         // El ranking se cierra también en el proyector

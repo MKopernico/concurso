@@ -2,8 +2,10 @@
 // Arranca su propio servidor con una base de datos temporal (no toca tus datos).
 // Otras pruebas (tipo «otras», pruebas de sala sin iPads): ronda sin preguntas (solo el logo) que
 // se termina desde la presentación, preguntas con instrucciones y/o foto, respuesta (texto y foto)
-// que no llega a iPads ni pantalla hasta «Mostrar respuesta», sin tiempo, sin pulsador, puntos a
-// mano, «siguiente paso», validación, sin aviso de ronda vacía y Excel.
+// que no llega a iPads ni pantalla hasta «Mostrar respuesta», sin tiempo, sin pulsador, puntos al
+// que gana («¿Quién gana?»: suma o quita del tirón, ganadores en la sala, no repite al volver),
+// «siguiente paso», validación, sin aviso de ronda vacía, Excel con puntos y «Revelar» bloqueado
+// hasta abrir la pregunta (Multirespuesta, Precio).
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -43,10 +45,15 @@ const connected = (s) => new Promise(r => s.connected ? r() : s.once('connect', 
     await api('/auth/login', { method: 'POST', body: { password: PW } });
     const g = (await api('/games', { method: 'POST', body: { name: 'Sala', status: 'published', access_code: '1234' } })).data;
     const logo = '/shared/ejemplo-paisaje.svg';
-    const rEmpty = (await api(`/games/${g.id}/rounds`, { method: 'POST', body: { name: 'Patata caliente', type: 'otras', config: { logo } } })).data;
+    const rEmpty = (await api(`/games/${g.id}/rounds`, { method: 'POST', body: { name: 'Patata caliente', type: 'otras', config: { logo, points: 400 } } })).data;
     const rQ = (await api(`/games/${g.id}/rounds`, { method: 'POST', body: { name: 'Adivina el refrán', type: 'otras', config: { logo } } })).data;
-    await api(`/rounds/${rQ.id}/questions`, { method: 'POST', body: { content: { statement: 'Representad el refrán sin hablar', image: logo, answer: 'A quien madruga, Dios le ayuda', answer_image: '/shared/placeholder-precio.svg' } } });
+    await api(`/rounds/${rQ.id}/questions`, { method: 'POST', body: { content: { statement: 'Representad el refrán sin hablar', image: logo, answer: 'A quien madruga, Dios le ayuda', answer_image: '/shared/placeholder-precio.svg' }, config: { points: 250 } } });
     await api(`/rounds/${rQ.id}/questions`, { method: 'POST', body: { content: { statement: 'Última: cantad el himno del equipo' } } });
+    // Para «Revelar» bloqueado hasta abrir la pregunta
+    const rMr = (await api(`/games/${g.id}/rounds`, { method: 'POST', body: { name: 'Test', type: 'multirespuesta', config: { time: 20 } } })).data;
+    await api(`/rounds/${rMr.id}/questions`, { method: 'POST', body: { content: { statement: '¿2+2?', options: ['3', '4'], correct: 1 } } });
+    const rPr = (await api(`/games/${g.id}/rounds`, { method: 'POST', body: { name: 'Precio', type: 'precio', config: { time: 20 } } })).data;
+    await api(`/rounds/${rPr.id}/questions`, { method: 'POST', body: { content: { statement: '¿Cuánto?', correct_value: 10 } } });
     await api(`/games/${g.id}/session`, { method: 'POST', body: {} });
 
     const d = io(B, { query: { gameId: g.id }, transports: ['websocket'], extraHeaders: { cookie } });
@@ -74,6 +81,16 @@ const connected = (s) => new Promise(r => s.connected ? r() : s.once('connect', 
     check('Siguiente paso (presentador y Stream Deck): «Terminar ronda»', ns0.ev === 'director:finish_round', ns0);
     d.emit('director:add_points', { teamId: T[1], points: 200 }); await wait(200);
     check('Puntos a mano', ds().scores[T[1]] === 200);
+    const k0 = ds().otras && ds().otras.key;
+    check('Sin preguntas: «¿Quién gana?» en la intro con los puntos de la ronda', k0 === 'r:' + rEmpty.id && ds().otras.points === 400, ds().otras);
+    d.emit('director:otras_award', { teamId: T[1], key: 'otra-prueba' }); await wait(200);
+    check('Marcar con la prueba equivocada (toque a destiempo) no hace nada', ds().scores[T[1]] === 200);
+    d.emit('director:otras_award', { teamId: T[1], key: k0 }); await wait(200);
+    check('Marcar ganador suma los puntos de la ronda del tirón', ds().scores[T[1]] === 600 && ds().otras.winners[T[1]] === 400, { s: ds().scores, o: ds().otras });
+    d.emit('director:toggle_team_results'); await wait(250);
+    const lq0 = scr.sync.lastQuestionScores || {};
+    check('«Mostrar ganadores»: la sala lo recibe aun sin preguntas, solo con el que gana', scr.sync.showTeamResults && scr.sync.phase === 'round_intro' && lq0[T[1]] && lq0[T[1]].correct && lq0[T[1]].points === 400 && !lq0[T[0]], lq0);
+    d.emit('director:toggle_team_results'); await wait(150);
     d.emit('director:finish_round'); await wait(300);
     check('Se termina la ronda sin preguntas', ds().phase === 'round_end' && (ds().completedRounds || []).includes(rEmpty.id), { phase: ds().phase, played: ds().completedRounds });
 
@@ -94,13 +111,44 @@ const connected = (s) => new Promise(r => s.connected ? r() : s.once('connect', 
     const rc = scr.sync.question.content;
     check('«Mostrar respuesta»: llega a la pantalla y a los iPads con su foto', ds().phase === 'answer_revealed' && rc.answer === 'A quien madruga, Dios le ayuda' && rc.answer_image === '/shared/placeholder-precio.svg' && P[1].sync.question.content.answer_image === rc.answer_image, rc);
     check('Mostrar la respuesta no da puntos', JSON.stringify(ds().scores) === sBefore);
+    const k1 = ds().otras.key;
+    check('Revelada: «¿Quién gana?» con los puntos de la pregunta', ds().otras.points === 250 && !Object.keys(ds().otras.winners).length, ds().otras);
+    d.emit('director:otras_award', { teamId: T[0], key: k1 }); await wait(250);
+    check('Ganador: +250 al momento y sale en los resultados', ds().scores[T[0]] === 250 && ds().lastQuestionScores[T[0]].correct && ds().lastQuestionScores[T[0]].points === 250 && ds().lastQuestionScores[T[1]].noAnswer, { s: ds().scores, l: ds().lastQuestionScores });
+    check('El iPad del ganador lo sabe; el otro no', P[0].sync.lastQuestionScores[T[0]].correct && !(P[1].sync.lastQuestionScores || {})[T[1]]);
+    d.emit('director:otras_award', { teamId: T[1], key: k1 }); await wait(200);
+    d.emit('director:otras_award', { teamId: T[1], key: k1 }); await wait(200);
+    check('Tocar otra vez quita exactamente lo sumado', ds().scores[T[1]] === 600 && !(T[1] in ds().otras.winners), { s: ds().scores, o: ds().otras });
     cmd('director:next_question'); await wait(350);
     check('Pregunta solo con instrucciones', ds().currentQuestionIdx === 1 && scr.sync.question.content.statement === 'Última: cantad el himno del equipo');
     const ns2 = NS.nextStep(d.state);
     check('Siguiente paso sin respuesta, en la última: «Terminar ronda»', ns2.ev === 'director:finish_round', ns2);
+    d.emit('director:otras_award', { teamId: T[1], key: ds().otras.key }); await wait(200);
+    check('Pregunta sin respuesta: se marca el ganador igual (puntos de la ronda, 500 por defecto)', ds().scores[T[1]] === 1100 && ds().phase === 'question', ds().scores);
+    cmd('director:prev_question'); await wait(300);
+    check('Volver a la pregunta: sigue marcado su ganador y no suma otra vez', ds().phase === 'answer_revealed' && ds().otras.winners[T[0]] === 250 && ds().scores[T[0]] === 250, { ph: ds().phase, o: ds().otras, s: ds().scores });
+    cmd('director:next_question'); await wait(300);
     d.emit('director:add_points', { teamId: T[0], points: 150 }); await wait(200);
     d.emit('director:finish_round'); await wait(300);
-    check('Puntos a mano y fin de ronda', ds().scores[T[0]] === 150 && ds().phase === 'round_end');
+    check('Puntos a mano y fin de ronda', ds().scores[T[0]] === 400 && ds().phase === 'round_end');
+    d.emit('director:launch_round', { roundId: rEmpty.id }); await wait(300);
+    check('Relanzar la prueba sin preguntas: recuerda al ganador y no suma otra vez', ds().otras.winners[T[1]] === 400 && ds().scores[T[1]] === 1100, { o: ds().otras, s: ds().scores });
+
+    // ── «Revelar» no hace nada antes de abrir la pregunta ──
+    d.emit('director:launch_round', { roundId: rMr.id }); await wait(200);
+    d.emit('director:launch_question', { idx: 0 }); await wait(300);
+    cmd('director:reveal_answer'); await wait(250);
+    check('Multirespuesta: «Revelar» antes de «Abrir opciones» no revela', ds().phase === 'question' && !ds().optionsRevealed, ds().phase);
+    d.emit('director:reveal_options'); await wait(5600);
+    cmd('director:reveal_answer'); await wait(300);
+    check('…y abiertas, sí', ds().phase === 'answer_revealed', ds().phase);
+    d.emit('director:launch_round', { roundId: rPr.id }); await wait(200);
+    d.emit('director:launch_question', { idx: 0 }); await wait(300);
+    cmd('director:reveal_answer'); await wait(250);
+    check('Precio justo: «Revelar» antes de «Iniciar tiempo» no revela', ds().phase === 'question', ds().phase);
+    d.emit('director:start_timer'); await wait(300);
+    cmd('director:reveal_answer'); await wait(300);
+    check('…y con el tiempo en marcha (▶ del reloj), sí', ds().phase === 'answer_revealed', ds().phase);
 
     // ── Revisión de Claude: la ronda sin preguntas no es un aviso ──
     const tree = (await api(`/games/${g.id}`)).data;
@@ -116,14 +164,15 @@ const connected = (s) => new Promise(r => s.connected ? r() : s.once('connect', 
     const XLSX = require(path.join(REPO, 'node_modules/xlsx'));
     const ex = XLSX.read(Buffer.from(await (await fetch(B + `/api/games/${g.id}/export-excel`, { headers: { cookie } })).arrayBuffer()));
     const rows = XLSX.utils.sheet_to_json(ex.Sheets['Otras pruebas'], { header: 1 }).slice(3);
-    check('Exportar: una fila por pregunta con instrucciones, foto, respuesta y foto de la respuesta', rows.length === 2 && rows[0][0] === 'Adivina el refrán' && rows[0][1] === 'Representad el refrán sin hablar' && rows[0][2] === logo && rows[0][3] === 'A quien madruga, Dios le ayuda' && rows[0][4] === '/shared/placeholder-precio.svg', rows);
+    check('Exportar: una fila por pregunta con instrucciones, foto, respuesta, foto de la respuesta y puntos propios', rows.length === 2 && rows[0][0] === 'Adivina el refrán' && rows[0][1] === 'Representad el refrán sin hablar' && rows[0][2] === logo && rows[0][3] === 'A quien madruga, Dios le ayuda' && rows[0][4] === '/shared/placeholder-precio.svg' && rows[0][5] === 250 && !rows[1][5], rows);
     const gx = (await api('/games', { method: 'POST', body: { name: 'Import' } })).data;
     const fx = new FormData(); fx.append('file', new Blob([XLSX.write(ex, { type: 'buffer', bookType: 'xlsx' })]), 'o.xlsx');
     const imp = await (await fetch(B + `/api/games/${gx.id}/import-excel`, { method: 'POST', body: fx, headers: { cookie } })).json();
     const tx = (await api(`/games/${gx.id}`)).data;
     const rx = (n) => tx.rounds.find(r => r.name === n);
     check('Importar lo exportado: la ronda sin preguntas (con su logo) y la de dos preguntas', !imp.errors.length && rx('Patata caliente') && rx('Patata caliente').type === 'otras' && rx('Patata caliente').questions.length === 0 && rx('Patata caliente').config.logo === logo
-        && rx('Adivina el refrán').questions.length === 2 && rx('Adivina el refrán').questions[0].content.answer_image === '/shared/placeholder-precio.svg' && !rx('Adivina el refrán').questions[1].content.answer, { imp, rounds: tx.rounds.map(r => [r.name, r.type, r.questions.length, r.config]) });
+        && rx('Adivina el refrán').questions.length === 2 && rx('Adivina el refrán').questions[0].content.answer_image === '/shared/placeholder-precio.svg' && !rx('Adivina el refrán').questions[1].content.answer
+        && rx('Adivina el refrán').questions[0].config.points === 250 && rx('Patata caliente').config.points === 400, { imp, rounds: tx.rounds.map(r => [r.name, r.type, r.questions.length, r.config]) });
 
     server.kill();
     const failed = results.filter(x => !x).length;
