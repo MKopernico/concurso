@@ -123,6 +123,22 @@ Con `GAMESHOW_TEST_APP=<kit>/app` todos los scripts prueban la app empaquetada d
 Para ver cambios visuales: servidor de desarrollo con `.claude/launch.json` (puerto 3000) y el navegador integrado.
 La contraseña local de desarrollo está en `.env` (no se sube).
 
+## Ensayo completo de un juego (antes de un evento)
+
+Red de seguridad extra, sobre `revisar_juego` / `comprobar_juego` y los tests: `tools/tests/ensayo-juego.js` juega **un juego entero** con el número real de equipos y mira lo que un test normal no mira (todas las rondas y preguntas del juego real, en orden).
+
+```
+node tools/tests/ensayo-juego.js --zip <juego.gameshow.zip> --equipos 20 --capturas
+#   --rondas 1,5,9  solo esas rondas (por posición)   --rapido  ventanas de respuesta más cortas
+#   --salida <carpeta>  (por defecto tmp/ensayo/<juego>/, ignorada por git)
+```
+- El .zip se exporta desde el backoffice (**Exportar .zip** del juego); se importa en un servidor propio con BD temporal: **nunca toca producción**. Las fotos y audios van dentro del zip; lo que falte sale en «Avisos».
+- Comprueba: cada pregunta suma exactamente lo esperado (cálculo independiente, `expectedPoints`), marcador final = suma de todo, ninguna solución llega a un iPad antes de tiempo (vigilante cada 120 ms), ningún iPad pierde su equipo, sin errores en servidor ni coordinador.
+- Tipos con simulación: multirespuesta, precio, boom, identidad, pulsador, ruleta, imagen, imagen_fija, cancion, karaoke, **tabu** (acierto de otro equipo / «¡TABÚ!» / nadie) y **otras** (con y sin preguntas, «¿Quién gana?»). Los demás (abierta, pictionary, letras, cifras, aclara…) se recorren pero el informe los marca «sin comprobar a fondo»: al estrenarlos en un juego real, añadir su simulación aquí (patrón: `playTabu` / `playOtras`).
+- Con `--capturas` (Edge sin ventana, como `tools/capturas-manual`) saca **sala, coordinador y un iPad** en la intro, la pregunta y la respuesta de cada ronda, y en Tabú/Otras en los momentos clave. Informe en `informe.md` + `informe.json`.
+- No juzga si una pregunta es buena o una foto queda bien (eso, en las capturas y en la app), ni audio/vídeo. Las respuestas de los equipos son simuladas.
+- La rutina: montar el juego → informe para validar → corregir → **ensayo** → Manuel prueba. El ensayo se hace cuando él lo pide, con el número de equipos reales.
+
 ## Subir y desplegar
 
 - Rama de trabajo → tag de seguridad (`git tag -a v-antes-…`) → pruebas → **preguntar al usuario** → merge a `main` y push. Render despliega solo.
