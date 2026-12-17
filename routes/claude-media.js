@@ -514,6 +514,24 @@ function tokenOf(v) {
     return m ? m[1] : s;
 }
 
+// Enlaces de descarga de un juego entero (.zip): «exportar_juego». Solo en memoria.
+const exportLinks = new Map(); // token → { gameId, sinMedios, expires }
+function purgeExports() { const now = Date.now(); for (const [k, l] of exportLinks) if (l.expires < now) exportLinks.delete(k); }
+const exportRouter = express.Router();
+exportRouter.get('/:token', (req, res) => {
+    res.set('Cache-Control', 'no-store'); res.set('Referrer-Policy', 'no-referrer'); res.set('X-Robots-Tag', 'noindex');
+    if (!ENABLED) return res.status(404).send('No disponible en el kit offline');
+    purgeExports();
+    const l = /^[\w-]{20,60}$/.test(req.params.token) ? exportLinks.get(req.params.token) : null;
+    if (!l) return res.status(410).json({ error: 'Este enlace de descarga ha caducado: pide otro con «exportar_juego».' });
+    const { collectGameExport, writeGameZip } = require('./transfer').helpers;
+    const exp = collectGameExport(l.gameId);
+    if (!exp) return res.status(404).json({ error: 'juego no encontrado' });
+    if (l.sinMedios) { exp.entries = {}; exp.manifest.files = {}; exp.manifest.missing = []; }
+    res.attachment(exp.fileName);
+    writeGameZip(exp, res).on('error', (err) => { console.error('[exportar_juego]', err); res.destroy(err); });
+});
+
 const TMP_DIR = path.join(UPLOADS_DIR, '..', 'tmp-claude');
 const linkUpload = multer({
     storage: multer.diskStorage({
@@ -606,6 +624,26 @@ const TOOLS = [
                 curl: `curl -F "file=@foto1.jpg" -F "file=@foto2.png" ${url}`,
                 curl_carpeta: `for f in carpeta/*; do curl -s -F "file=@$f" ${url}; done`,
                 limites: 'Hasta 20 archivos por envío; fotos 25 MB (se reducen solas), GIF y SVG 10 MB, audios 30 MB, vídeos 50 MB.',
+            };
+        },
+    },
+    {
+        name: 'exportar_juego', title: 'Enlace para bajar un juego (.zip)', readOnly: true,
+        description: 'Crea un enlace temporal para descargar un juego completo en .zip (el mismo que «Exportar .zip» del backoffice) sin que el usuario tenga que exportarlo. Sirve para ensayarlo en local con «tools/tests/ensayo-juego.js --zip» (Claude Code): bájalo con curl a una carpeta temporal y bórralo al acabar. Con «sin_medios» el zip lleva solo rondas y preguntas (kilobytes) y vale para comprobar puntos y flujo; con medios (por defecto) lleva también fotos, audios y vídeos, para las capturas.',
+        inputSchema: { type: 'object', properties: { game_id: { type: 'string', description: 'id del juego' }, sin_medios: { type: 'boolean', description: 'Solo la estructura, sin fotos, audios ni vídeos (por defecto no)' }, horas: { type: 'number', description: 'Validez en horas (1-24, por defecto 2)' } }, required: ['game_id'] },
+        run: async (a, ctx) => {
+            const g = db.prepare('SELECT id, name FROM games WHERE id = ?').get(str(a.game_id));
+            if (!g) throw te(`No existe ningún juego con id «${str(a.game_id)}». Usa «listar_juegos».`);
+            const horas = Math.max(1, Math.min(24, Number(a.horas) || 2));
+            purgeExports();
+            const token = crypto.randomBytes(18).toString('base64url');
+            exportLinks.set(token, { gameId: g.id, sinMedios: !!a.sin_medios, expires: Date.now() + horas * 3600e3 });
+            const url = `${ctx.origin}/descargar-juego/${token}`;
+            ctx.log = { summary: `Enlace de descarga de «${g.name}» (${horas} h${a.sin_medios ? ', sin medios' : ''})` };
+            return {
+                juego: g.name, url, caduca: new Date(Date.now() + horas * 3600e3).toISOString(),
+                curl: `curl -L -o juego.gameshow.zip "${url}"`,
+                nota: 'El enlace vale para cualquiera que lo tenga hasta que caduque (también se pierde al reiniciar el servidor). Bájalo a una carpeta temporal y bórralo al terminar.',
             };
         },
     },
@@ -730,7 +768,7 @@ function uploadsHeaders(req, res, next) {
 }
 
 module.exports = {
-    TOOLS, linkRouter, uploadsHeaders, setLogger: (fn) => { logHook = fn; },
+    TOOLS, linkRouter, exportRouter, uploadsHeaders, setLogger: (fn) => { logHook = fn; },
     // para las pruebas
     _test: { sniff, cleanSvg, privateIp, directUrl, links },
 };

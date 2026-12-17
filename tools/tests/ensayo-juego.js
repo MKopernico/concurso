@@ -1,6 +1,6 @@
 // Ensayo completo de UN juego, con el número real de equipos.
 //
-//   node tools/tests/ensayo-juego.js --zip <juego.gameshow.zip> [--equipos 20] [--capturas]
+//   node tools/tests/ensayo-juego.js (--zip <juego.gameshow.zip> | --enlace <url de exportar_juego>) [--equipos 20] [--capturas]
 //        [--rondas 1,5,9] [--rapido] [--salida <carpeta>]
 //
 // Importa el juego (el .zip que se exporta desde el backoffice) en un servidor PROPIO con una base de
@@ -26,12 +26,21 @@ const { wait, now, until, pick, chance, rnd, TIMED, BUZZ_TYPES } = C;
 // ───────────────── argumentos ─────────────────
 const argv = process.argv.slice(2);
 const arg = (name, def) => { const i = argv.indexOf('--' + name); if (i < 0) return def; const v = argv[i + 1]; return (v === undefined || v.startsWith('--')) ? true : v; };
-const ZIP = arg('zip');
+let ZIP = arg('zip');
+const ENLACE = arg('enlace');            // enlace de «exportar_juego»: se baja a una carpeta temporal y se borra al acabar
+let TMPZIP = null;
 const N = Number(arg('equipos', 20));
 const CAPTURAS = !!arg('capturas', false);
 const SOLO = arg('rondas') ? String(arg('rondas')).split(',').map(Number) : null;
 const RAPIDO = !!arg('rapido', false);
-if (!ZIP || ZIP === true || !fs.existsSync(ZIP)) { console.error('Falta --zip <archivo.gameshow.zip> (o no existe).'); process.exit(2); }
+const main = async () => {
+if (ENLACE && ENLACE !== true) {
+    const r = await fetch(ENLACE);
+    if (!r.ok) { console.error('No se pudo bajar el juego del enlace (¿caducado?):', r.status); process.exit(2); }
+    TMPZIP = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'gameshow-ensayo-zip-')), 'juego.gameshow.zip');
+    fs.writeFileSync(TMPZIP, Buffer.from(await r.arrayBuffer())); ZIP = TMPZIP;
+}
+if (!ZIP || ZIP === true || !fs.existsSync(ZIP)) { console.error('Falta --zip <archivo.gameshow.zip> o --enlace <url de exportar_juego> (o no existe).'); process.exit(2); }
 
 const COVERED = new Set([...TIMED, ...BUZZ_TYPES, 'karaoke', 'tabu', 'otras']);
 const checks = [];                       // { ok, name, info }
@@ -44,7 +53,6 @@ const slug = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/
 const SECRET = { multirespuesta: ['correct'], precio: ['correct_value'], boom: ['correct_order'], identidad: ['pairs'], pulsador: ['answer'], cancion: ['answer'],
     imagen: ['answer'], ruleta: ['phrase'], otras: ['answer', 'answer_image'], tabu: ['word', 'taboo'], abierta: ['subs'], cifras: ['solution'], letras: ['best'] };
 
-(async () => {
     const srv = new C.TestServer(3520, 'ensayo');
     await srv.start(); await srv.login();
 
@@ -292,6 +300,7 @@ const SECRET = { multirespuesta: ['correct'], precio: ['correct_value'], boom: [
     ipads.forEach(p => p.stop()); d.close(); scr.close();
     if (cdp) await cdp.closeAll();
     srv.stop();
+    if (TMPZIP) fs.rmSync(path.dirname(TMPZIP), { recursive: true, force: true });
 
     // ── 7. Informe ──
     const fallos = checks.filter(c => !c.ok);
@@ -307,4 +316,5 @@ const SECRET = { multirespuesta: ['correct'], precio: ['correct_value'], boom: [
     log(`\n${fallos.length ? '✘ ' + fallos.length + ' problema(s)' : '✔ Todo correcto'} · ${coord.questions} preguntas · ${Math.floor(dur / 60)} min ${dur % 60} s`);
     log('Informe: ' + path.join(outDir, 'informe.md'));
     process.exit(fallos.length ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(2); });
+};
+main().catch(e => { console.error(e); if (TMPZIP) fs.rmSync(path.dirname(TMPZIP), { recursive: true, force: true }); process.exit(2); });

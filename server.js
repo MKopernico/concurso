@@ -56,6 +56,8 @@ app.use('/api', uploadRoutes);
 app.use('/mcp', claudeRoutes.mcpRouter);
 // Enlaces de subida que crea Claude («enlace_subida»): entran con el código del enlace, sin sesión
 app.use('/subir', claudeMedia.linkRouter);
+// Descarga de un juego (.zip) que crea Claude («exportar_juego»): entra con el código del enlace, sin sesión
+app.use('/descargar-juego', claudeMedia.exportRouter);
 
 // Health-check para keepalive en Render (los WebSockets no cuentan como tráfico HTTP).
 app.get('/ping', (req, res) => res.send('ok'));

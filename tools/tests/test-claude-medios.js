@@ -76,7 +76,7 @@ const MP3 = Buffer.concat([Buffer.from('ID3\x03\x00\x00\x00\x00\x00\x00', 'latin
     // ── Herramientas
     const list = (await (await fetch(B + '/mcp/' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()).result.tools;
     const names = list.map(t => t.name);
-    check('Herramientas de medios en la lista', ['enlace_subida', 'ver_subidas', 'descargar_medio', 'ver_medio', 'hoja_miniaturas', 'editar_imagen', 'crear_grafico'].every(n => names.includes(n)), names);
+    check('Herramientas de medios en la lista', ['enlace_subida', 'ver_subidas', 'descargar_medio', 'ver_medio', 'hoja_miniaturas', 'editar_imagen', 'crear_grafico', 'exportar_juego'].every(n => names.includes(n)), names);
     check('«descargar_medio» se marca como de internet (openWorld)', list.find(t => t.name === 'descargar_medio').annotations.openWorldHint === true);
     const guia = await call('guia', { seccion: 'medios' });
     check('La guía explica cómo conseguir, ver y editar medios', /enlace_subida/.test(guia.text) && /descargar_medio/.test(guia.text) && /editar_imagen/.test(guia.text) && /16:9/.test(guia.text), guia.text && guia.text.slice(0, 200));
@@ -187,6 +187,19 @@ const MP3 = Buffer.concat([Buffer.from('ID3\x03\x00\x00\x00\x00\x00\x00', 'latin
     check('SVG con imagen incrustada (data:) y referencia interna → vale', !g2.error, g2.text);
     check('Una imagen de la biblioteca en un juego: medidas leídas del archivo', !(await call('crear_juego', { name: 'Con fotos', rounds: [{ type: 'imagen', name: 'Fotos', questions: [{ answer: 'Torre de Pisa', image: dl.json.url }] }] })).error);
 
+    // ── Descargar un juego entero: «exportar_juego»
+    const ex0 = await call('crear_juego', { name: 'Para exportar', rounds: [{ type: 'imagen', name: 'Fotos', questions: [{ answer: 'Torre', image: dl.json.url }] }] });
+    const gx = ex0.json && ex0.json.game_id;
+    const ex = await call('exportar_juego', { game_id: gx, horas: 1 });
+    check('exportar_juego → dirección /descargar-juego/<código> con orden curl', !ex.error && /^http:\/\/127\.0\.0\.1:3262\/descargar-juego\/[\w-]{20,}$/.test(ex.json.url) && ex.json.curl.includes(ex.json.url), ex.json || ex.text);
+    const zr = await fetch(ex.json.url);
+    const zb = Buffer.from(await zr.arrayBuffer());
+    check('La descarga es un .zip sin sesión, con el nombre del juego', zr.status === 200 && zb.slice(0, 2).toString() === 'PK' && /Para-exportar|Para_exportar|Para exportar/i.test(zr.headers.get('content-disposition') || ''), [zr.status, zr.headers.get('content-disposition')]);
+    const exs = await call('exportar_juego', { game_id: gx, sin_medios: true });
+    const zs = Buffer.from(await (await fetch(exs.json.url)).arrayBuffer());
+    check('Con «sin_medios» el zip pesa menos y no lleva archivos', zs.slice(0, 2).toString() === 'PK' && zs.length < zb.length && !zs.includes(Buffer.from('files/images')), [zs.length, zb.length]);
+    check('Un código inventado → 410 y sin juego → error', (await fetch(B + '/descargar-juego/' + 'x'.repeat(30))).status === 410 && (await call('exportar_juego', { game_id: 'g_nada' })).error);
+
     // ── Sin el permiso de pruebas: nunca la red interna
     await stopServer();
     await startServer();
@@ -197,6 +210,7 @@ const MP3 = Buffer.concat([Buffer.from('ID3\x03\x00\x00\x00\x00\x00\x00', 'latin
     await stopServer();
     await startServer({ GAMESHOW_KIT: '1' });
     check('En el kit no hay enlaces de subida', (await fetch(B + '/subir/' + 'x'.repeat(30))).status === 404);
+    check('En el kit no hay descarga de juegos por enlace', (await fetch(B + '/descargar-juego/' + 'x'.repeat(30))).status === 404);
     await stopServer();
     web.close();
     fs.rmSync(DATA, { recursive: true, force: true });

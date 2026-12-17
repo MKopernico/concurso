@@ -213,6 +213,7 @@ La biblioteca tiene imágenes (/uploads/images/), audios (/uploads/audio/) y ví
 ## Conseguir archivos
 - El usuario te da fotos, audios o vídeos en el chat → tú no puedes subir esos adjuntos: crea un enlace con «enlace_subida» y pásaselo; los arrastra (o una carpeta entera) y te avisa; luego «ver_subidas» te dice qué dirección tiene cada uno. Nombra el enlace con una «nota» clara.
 - Trabajas con archivos del ordenador (Claude Code, Cowork) → súbelos tú al mismo enlace con curl (el comando viene en la respuesta de «enlace_subida»). Si curl no llega a internet, dale el enlace al usuario.
+- Necesitas un juego entero en el ordenador (ensayo completo con «tools/tests/ensayo-juego.js», copia de seguridad) → «exportar_juego» da un enlace temporal al .zip (con «sin_medios» pesa kilobytes). Bájalo con curl a una carpeta temporal y bórralo al acabar.
 - Imagen de internet, de Canva (exporta el diseño y usa su enlace de descarga), de Google Drive o Dropbox («cualquiera con el enlace») → «descargar_medio». Usa solo imágenes que se puedan usar (las del usuario, las que crees, o de bancos libres); ante la duda, pregunta.
 - Gráficos sencillos (carteles de ronda, fondos, rótulos, marcadores de posición, iconos) → escríbelos en SVG con «crear_grafico». No ves cómo queda: diseños limpios, texto grande y centrado (text-anchor="middle"), Arial/Helvetica en negrita, buen contraste. Para algo vistoso o fotográfico, mejor Canva.
 - Nombres de archivo descriptivos («torre-eiffel», «logo-colegio-san-jose»): así se encuentran luego.
