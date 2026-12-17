@@ -263,6 +263,7 @@ function snapshotOf(state) {
         bonoLog: ds.bonoLog,
         questionResults: ds.questionResults || {},
         otrasAwards: ds.otrasAwards || {},
+        cancionLive: ds.cancionLive || {}, // canciones/respuestas cambiadas en directo
         bloqueoGlobal: !!state.bloqueoGlobal,
         noScreen: !!ds.noScreen,
         audioOn: ds.audioOn || 'sala',
@@ -288,6 +289,7 @@ function restoreSnapshot(s, json) {
     s.director.bonoLog = Array.isArray(snap.bonoLog) ? snap.bonoLog : [];
     s.director.questionResults = (snap.questionResults && typeof snap.questionResults === 'object') ? snap.questionResults : {};
     s.director.otrasAwards = (snap.otrasAwards && typeof snap.otrasAwards === 'object') ? snap.otrasAwards : {};
+    s.director.cancionLive = (snap.cancionLive && typeof snap.cancionLive === 'object') ? snap.cancionLive : {};
     s.bloqueoGlobal = !!snap.bloqueoGlobal;
     if (typeof snap.noScreen === 'boolean') s.director.noScreen = snap.noScreen;
     if (snap.audioOn === 'ipads' || snap.audioOn === 'sala') s.director.audioOn = snap.audioOn;
@@ -1586,6 +1588,13 @@ function playerView(state, forPlayers) {
             if (type === 'ruleta' && !ds.rouletteSolved && typeof c.phrase === 'string') c.phrase = maskPhrase(c.phrase, ds.rouletteRevealed || []);
             if (type === 'imagen' || type === 'aclara') { delete c.image; delete c.answer; }
         }
+        if (type === 'cancion') {
+            // El audio suena en el coordinador: ni la pantalla ni los iPads lo necesitan (y el nombre
+            // del mp3 puede delatar la respuesta). La respuesta cambiada en directo manda al revelar.
+            delete c.audio; delete c.chaos; delete c.initial_chaos; delete c.preset;
+            const live = ds.cancionLive && ds.cancionLive[curQ.id];
+            if (live && live.answer) c.answer = live.answer;
+        }
         if (type === 'cifras') delete c.solution; // la solución va con el revelado (ds.cifras), nunca antes
         if (type === 'letras') delete c.best; // la más larga posible, al final del revelado (ds.letras)
         if (ds.phase === 'question' && type === 'boom' && Array.isArray(c.items)) {
@@ -2332,6 +2341,12 @@ function attachSocketHandlers(io) {
                 entry.pts = aclaraPoints(getQuestionConfig(state).points, entry.level);
             }
             state.colaPulsador.push(entry);
+            // Adivina la canción: el primero que pulsa para la música y cierra el pulsador; con un
+            // fallo, el ▶ del coordinador lo vuelve a abrir (decidido por el usuario)
+            if (state.director.phase === 'question' && state.director.currentRound && state.director.currentRound.type === 'cancion') {
+                state.pulsadorActivo = false;
+                io.to(roomOf(gameId)).emit('estado_pulsador_cambio', { activo: false, cola: state.colaPulsador });
+            }
             // Pictionary: el tiempo se para mientras responden (vuelve a correr si fallan)
             if (pic && state.director.phase === 'question' && state.director.timer.running) {
                 stopTimer(state, gameId, io);
@@ -3141,6 +3156,31 @@ function attachSocketHandlers(io) {
             broadcastDirector(io, gameId, state);
         });
 
+        // Adivina la canción: cambio en directo de la canción y/o de la respuesta de la pregunta en
+        // curso, solo para esta partida (la pregunta guardada no se toca). { qid, answer?, audio? };
+        // null o '' en un campo lo devuelve al original.
+        socket.on('director:cancion_set', (data) => {
+            const ds = state.director;
+            const q = ds.questions[ds.currentQuestionIdx];
+            if (!q || !data || String(data.qid) !== String(q.id)) return; // de otra pregunta: tarde
+            if (!ds.currentRound || ds.currentRound.type !== 'cancion') return;
+            if (ds.phase !== 'question' && ds.phase !== 'answer_revealed') return;
+            if (!ds.cancionLive) ds.cancionLive = {};
+            const cur = Object.assign({}, ds.cancionLive[q.id] || {});
+            if ('answer' in data) {
+                const a = typeof data.answer === 'string' ? data.answer.trim().slice(0, 200) : '';
+                if (a && a !== ((q.content && q.content.answer) || '')) cur.answer = a; else delete cur.answer;
+            }
+            if ('audio' in data) {
+                const u = typeof data.audio === 'string' ? data.audio.trim() : '';
+                if (u && /^\/uploads\/audio\/[^\s"'<>\\]+$/.test(u) && !u.includes('..') && u !== ((q.content && q.content.audio) || '')) cur.audio = u;
+                else delete cur.audio;
+            }
+            if (Object.keys(cur).length) ds.cancionLive[q.id] = cur; else delete ds.cancionLive[q.id];
+            logAction(state, { action: 'cancion_live', answer: cur.answer || undefined, audio: cur.audio ? cur.audio.split('/').pop() : undefined });
+            broadcastDirector(io, gameId, state);
+        });
+
         // ═══════════════════════ IDENTIDAD REVEAL ═══════════════════════
 
         // ── Imagen que se aclara: empezar/seguir, pausar y nitidez a mano ──
@@ -3637,7 +3677,7 @@ function attachSocketHandlers(io) {
             ds.showTeamResults = false;
             ds.scoreboardVisible = false;
             ds.qrVisible = false;
-            ds.questionResults = {}; ds.abiertaWip = {}; ds.otrasAwards = {};
+            ds.questionResults = {}; ds.abiertaWip = {}; ds.otrasAwards = {}; ds.cancionLive = {};
             ds.picDone = []; ds.picRank = {}; ds.picLast = null; state._picDrawings = null;
             ds.premioAnuncioVisible = false; ds.premioGanadorVisible = false; ds.premioGanadorTeam = null; ds.premioGanadorTipo = null; ds.premioGanadorExtra = null;
             stopTimer(state, gameId, io);
@@ -3683,7 +3723,7 @@ function attachSocketHandlers(io) {
             ds.showTeamResults = false;
             ds.scoreboardVisible = false;
             ds.qrVisible = false;
-            ds.questionResults = {}; ds.abiertaWip = {}; ds.otrasAwards = {};
+            ds.questionResults = {}; ds.abiertaWip = {}; ds.otrasAwards = {}; ds.cancionLive = {};
             ds.picDone = []; ds.picRank = {}; ds.picLast = null; state._picDrawings = null;
             ds.premioAnuncioVisible = false; ds.premioGanadorVisible = false; ds.premioGanadorTeam = null; ds.premioGanadorTipo = null; ds.premioGanadorExtra = null;
             state.bloqueoGlobal = false;

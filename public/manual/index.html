@@ -339,8 +339,9 @@
         </div>
         <div class="type">
           <h4>Adivina la canción</h4>
-          <p>Una canción que empieza distorsionada y se va aclarando con el Chaos Studio mientras los equipos pulsan. El audio lo sirve el Chaos Studio aparte (ver <a href="#s4-sonido">Sonido</a>).</p>
-          <p><strong>La pista se sube limpia</strong>: la canción original, sin efectos ni distorsión. La distorsión la pone la app con el Chaos Studio y se va quitando durante la prueba; si subes una pista ya distorsionada, al final no sonará clara.</p>
+          <p>Cada pregunta lleva <strong>su canción</strong> (un mp3 de la biblioteca) y su respuesta. En el coordinador, <strong>▶ Play</strong> pone la canción y abre el pulsador a la vez; <strong>el primero que pulsa para la música</strong> y cierra el pulsador. Con <strong>✓ Acierto</strong> se lleva los puntos y queda resuelta; con <strong>✗ Fallo</strong>, el siguiente ▶ sigue la canción por donde iba y vuelve a abrir el pulsador (quien falló ya no puede pulsar). Si nadie la acierta, <strong>«✔ Resolver»</strong> enseña la respuesta en la sala. La canción suena en el coordinador (ver <a href="#s4-sonido">Sonido</a>).</p>
+          <p><strong>Caos</strong>: un filtro opcional que va al final y distorsiona la canción en directo. Viene <strong>apagado</strong> (las melodías que ya están distorsionadas suenan tal cual); se enciende por pregunta en el backoffice o en el momento con su interruptor. Encendido, la <strong>barra</strong> va de «Original» a «Caos total» y «⚙ Ajustes» deja cambiar cada efecto (vienen con unos valores de serie; «Volver a los de serie» los recupera).</p>
+          <p><strong>Cambiar en directo</strong>: «🔄 Cambiar canción» elige otra de la biblioteca (o sube un mp3) y el campo <strong>Respuesta</strong> se puede reescribir: lo que pongas es lo que verá la sala al resolver. Vale solo para esa partida (la pregunta guardada no cambia) y «↺ Original» lo deshace.</p>
           <span class="req"><b>Requisito</b> Respuesta (no hace falta subir el audio)</span>
         </div>
         <div class="type">
@@ -619,7 +620,7 @@
         <li><strong>Temporizador:</strong> lanzar (▶), cortar (■) o alargar (+10 s) la cuenta atrás, arriba en la cabecera.</li>
         <li><strong>Revelar respuesta</strong> cuando decidas. En las pruebas que se abren (Multirespuesta, Boom, Identidad, Precio justo, Cifras y Letras) el botón está apagado hasta «Abrir opciones», «Iniciar tiempo», «Empezar» o el ▶ del reloj: así no se revela una pregunta sin jugarla por un toque a destiempo (la tecla R y el Stream Deck, igual). Debajo sale <strong>«Resultados por equipo»</strong>: qué respondió cada uno y los puntos que se lleva (en las pruebas de pulsador, quién acertó y quién falló); con «Mostrar resultados» se ve también en la pantalla.</li>
         <li><strong>Destapar</strong> (Adivina la imagen y Ruleta): cada clic revela un cuadrado o una letra.</li>
-        <li><strong>Distorsión</strong> (Adivina la canción): el control para ir limpiando el sonido.</li>
+        <li><strong>Adivina la canción</strong>: reproductor con ▶/⏸, barra de avance, volumen, «Cambiar canción», la respuesta editable, «Resolver» y el Caos (interruptor, barra y ajustes). El botón grande de la vista de presentador y del Stream Deck no abre el pulsador en esta prueba: se abre con el ▶ del reproductor, para que no se pulse sin música.</li>
         <li><strong>Respuesta abierta:</strong> va por pasos que se ven arriba del panel. Al lanzarla solo se ve el enunciado general; <strong>«👁 Mostrar subpreguntas»</strong> las enseña en la sala y en los iPads (aún sin poder escribir) y <strong>«▶ Abrir respuestas»</strong> deja escribir (y arranca la cuenta atrás, si la tiene). El panel y la vista de presentador dicen cuántos equipos han respondido (la pantalla de sala no lo enseña). Se pasa a <strong>corregir</strong> cuando envían todos, cuando se acaba el tiempo o con <strong>«■ Cerrar respuestas»</strong>; lo que un equipo tuviera escrito sin enviar cuenta igual (pero pierde cualquier desempate). Mientras se corrige, la sala y los iPads muestran «Corrigiendo…».</li>
         <li><strong>Corregir (Respuesta abierta):</strong> se corrige <strong>subpregunta a subpregunta</strong> (pestañas 1, 2, 3…; cada una dice cuántas quedan en rojo). Las respuestas iguales van juntas con los equipos que las dieron: <strong>un toque las cambia entre ✓ y ✗ para todos</strong>. Lo que coincide con una respuesta válida ya sale en verde. Varios coordinadores pueden corregir a la vez. Después, <strong>«Revelar respuestas»</strong> e <strong>«Ir revelando»</strong> una a una: en la sala sale la respuesta a la derecha de cada subpregunta y cada iPad ve las suyas en verde o rojo (con la correcta debajo si falló). Si te equivocaste al corregir, puedes <strong>rectificar después</strong> en el mismo panel: se recalcula la pregunta (también quién gana el bonus) y el marcador se ajusta solo; queda en el «Registro». Si sales a otra pregunta a mitad de corregir, al volver sigue tal cual.</li>
       </ul>
@@ -781,11 +782,11 @@
 
       <div id="s4-sonido"></div>
       <h3>El sonido de «Adivina la canción»</h3>
-      <p>El audio de la prueba de canción lo pone el <strong>Chaos Studio</strong>, el reproductor con la distorsión que aparece en el panel del coordinador al lanzar esa prueba. La canción <strong>suena en el aparato donde está abierto ese panel</strong>. Para que se oiga en la sala:</p>
+      <p>La canción la pone el <strong>reproductor del panel del coordinador</strong> al lanzar esa prueba: <strong>suena en el aparato donde está abierto ese panel</strong>. Para que se oiga en la sala:</p>
       <ol>
         <li>Lleva esa prueba con el coordinador abierto en el <strong>ordenador de sala</strong> (el de los altavoces).</li>
         <li>La <strong>salida de audio</strong> de ese ordenador debe ir a los <strong>altavoces de la sala</strong>.</li>
-        <li>Desde el Chaos Studio se elige la pista y se va quitando la distorsión mientras los equipos pulsan.</li>
+        <li>Cada pregunta trae su canción; ▶ la pone y abre el pulsador. El Caos, si se usa, se mueve desde el mismo panel.</li>
       </ol>
       <div class="note warn"><span class="tag">Pruébalo antes</span>Es el punto del montaje que más conviene probar con antelación, porque depende del enrutado de audio de tu ordenador. Haz una prueba de sonido real antes de que llegue el público.</div>
 

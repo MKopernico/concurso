@@ -75,6 +75,9 @@ function nextStep(st, rounds) {
             if (type === 'ruleta' && !ds.roulettePanelVisible && !ds.buzzerWinner && !cola.length) return step('Mostrar panel', 'director:show_roulette_panel');
             if (BUZZ.has(type) || type === 'pictionary' || type === 'tabu') {
                 if (cola.length) return none(cola[0].nombre || 'Un equipo', 'Pulsó · ✓ o ✗');
+                // Adivina la canción: la música suena en el coordinador y su ▶ abre el pulsador a la vez
+                // (abrirlo desde aquí dejaría a los equipos pulsando sin música)
+                if (type === 'cancion' && !st.pulsadorActivo && !ds.buzzerWinner) return none('▶ Play en el reproductor', 'Abre el pulsador con la música');
                 if (!st.pulsadorActivo && !ds.buzzerWinner) return step('Abrir pulsador', 'director:open_buzzer');
                 return step('Mostrar respuesta', 'director:reveal_answer');
             }

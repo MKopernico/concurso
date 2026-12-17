@@ -61,10 +61,10 @@ const TYPES = {
     },
     cancion: {
         label: 'Adivina la canción',
-        what: 'Una canción que empieza distorsionada y se va aclarando (Chaos Studio) mientras los equipos pulsan.',
-        content: '{ answer: "título - artista", audio?: "/uploads/audio/…", statement?: "texto", image?: "/uploads/images/…", initial_chaos?: 0-100 (100), preset?: "default" }',
+        what: 'Suena una canción en el coordinador; el ▶ abre el pulsador y el primero que pulsa la para. Con un fallo, ▶ sigue y reabre el pulsador. El Caos es un filtro opcional al final (apagado de serie).',
+        content: '{ answer: "título - artista", audio: "/uploads/audio/…", statement?: "texto", image?: "/uploads/images/…", chaos?: false, initial_chaos?: 0-100 (100) }',
         example: { statement: '¿Qué canción es?', answer: 'Despacito - Luis Fonsi', audio: '/uploads/audio/despacito.mp3' },
-        tips: 'El audio se sube limpio (sin efectos): la distorsión la pone la app. Sin audio, el coordinador la pone desde el Chaos Studio.',
+        tips: 'Pon siempre el mp3 de la biblioteca en audio (sin él, el coordinador tiene que elegir una en directo). Las melodías ya distorsionadas van tal cual (chaos apagado). chaos: true solo si el mp3 es limpio y se quiere distorsionar en directo; initial_chaos es la intensidad con la que empieza (el coordinador la mueve). En directo se puede cambiar la canción y la respuesta solo para esa partida.',
     },
     identidad: {
         label: 'Identidad (emparejar)',

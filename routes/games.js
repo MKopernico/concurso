@@ -248,7 +248,7 @@ function contentToRow(typeDef, roundName, question, round) {
             return [roundName, c.statement || '', hasVideo ? '' : (c.image || ''), hasVideo ? c.video : '', c.answer || '', c.buzzer_enabled === false ? 'no' : 'si', hasVideo ? (c.autoplay === false ? 'no' : 'si') : '', hasVideo ? (c.loop ? 'si' : 'no') : '', qCfg.time || '', ownPts(typeDef.type, qCfg, round)];
         }
         case 'cancion':
-            return [roundName, c.statement || '', c.answer || '', c.image || '', c.audio || '', c.initial_chaos ?? 100, c.preset || 'default', ownPts(typeDef.type, qCfg, round)];
+            return [roundName, c.statement || '', c.answer || '', c.image || '', c.audio || '', c.initial_chaos ?? 100, c.chaos ? 'si' : 'no', ownPts(typeDef.type, qCfg, round)];
         case 'aclara':
             return [roundName, c.statement || '', c.image || '', c.answer || '', c.effect === 'blur' ? 'desenfoque' : 'pixelado', c.mode === 'manual' ? 'a mano' : 'sola', c.duration || 30, ownPts(typeDef.type, qCfg, round)];
         case 'letras':
@@ -350,7 +350,7 @@ function buildInstructionRows() {
     rows.push(['  Imagen Fija: usar columna "imagen" O "video" (no ambas). "pulsador": "no" para desactivar.']);
     rows.push(['  Imagen se aclara: "efecto" pixelado o desenfoque; "modo" sola (se aclara en los "segundos" indicados) o a mano.']);
     rows.push(['    "autoplay" y "loop": "si"/"no" (solo aplican con vídeo).']);
-    rows.push(['  Cancion: caos_inicial (0-100, defecto 100), preset (defecto "default").']);
+    rows.push(['  Cancion: audio = mp3 de la biblioteca; caos si/no (defecto no: suena tal cual); caos_inicial = intensidad al encenderlo (0-100, defecto 100).']);
     rows.push(['  Identidad: una fila por pareja. La 1ª fila lleva enunciado, explicación y config; las siguientes dejan enunciado vacío.']);
     rows.push(['    Cada lado (izq/der) necesita imagen O texto (o ambos). Las imágenes son rutas ya subidas.']);
     rows.push(['  Respuesta abierta: una fila por subpregunta (todas se lanzan a la vez). La 1ª fila lleva el enunciado general (opcional), tiempo, puntos y extra.']);
@@ -721,7 +721,7 @@ const EXCEL_TYPE_DEFS = [
     { sheet: 'Ruleta',         type: 'ruleta',          columns: ['ronda', 'pista', 'frase', 'puntos', 'sin_uso'] },
     { sheet: 'Imagen',         type: 'imagen',          columns: ['ronda', 'enunciado', 'respuesta', 'imagen', 'puntos'] },
     { sheet: 'Imagen Fija',    type: 'imagen_fija',     columns: ['ronda', 'enunciado', 'imagen', 'video', 'respuesta', 'pulsador', 'autoplay', 'loop', 'tiempo', 'puntos'] },
-    { sheet: 'Cancion',        type: 'cancion',         columns: ['ronda', 'enunciado', 'respuesta', 'imagen', 'audio', 'caos_inicial', 'preset', 'puntos'] },
+    { sheet: 'Cancion',        type: 'cancion',         columns: ['ronda', 'enunciado', 'respuesta', 'imagen', 'audio', 'caos_inicial', 'caos', 'puntos'] },
     { sheet: 'Identidad',      type: 'identidad',       columns: ['ronda', 'enunciado', 'izq_imagen', 'izq_texto', 'der_imagen', 'der_texto', 'explicacion', 'puntos', 'tiempo'] },
     { sheet: 'Imagen se aclara', type: 'aclara',        columns: ['ronda', 'enunciado', 'imagen', 'respuesta', 'efecto', 'modo', 'segundos', 'puntos'] },
     { sheet: 'Respuesta abierta', type: 'abierta',      columns: ['ronda', 'enunciado', 'subpregunta', 'respuesta', 'otras_validas', 'tiempo', 'puntos', 'extra_mas_rapido'] },
@@ -1103,8 +1103,9 @@ function parseExcelSheet(rows, type) {
                     answer: answer || undefined,
                     image: String(r[3] || '').trim() || undefined,
                     audio: String(r[4] || '').trim() || undefined,
-                    initial_chaos: Number(r[5]) || 100,
-                    preset: String(r[6] || '').trim() || 'default',
+                    initial_chaos: String(r[5] ?? '').trim() !== '' && Number.isFinite(Number(r[5])) ? Math.max(0, Math.min(100, Math.round(Number(r[5])))) : 100,
+                    // Columna «caos» (antes «preset»: un «default» antiguo cuenta como apagado)
+                    chaos: /^(s[ií]|si|true|1|x)$/i.test(String(r[6] || '').trim()) || undefined,
                 };
                 if (r[7]) qConfig.basePoints = Number(r[7]) || undefined;
                 if (String(r[8] || '').trim()) rounds[roundName].config.background = String(r[8]).trim();

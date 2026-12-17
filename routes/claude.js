@@ -266,8 +266,8 @@ function prepareContent(type, raw, where, warnings) {
             const chaos = num(c.initial_chaos);
             out = {
                 image: str(c.image) || undefined, statement: str(c.statement) || undefined, answer: str(c.answer),
-                audio: str(c.audio) || undefined, initial_chaos: Number.isFinite(chaos) ? Math.max(0, Math.min(100, Math.round(chaos))) || 100 : 100,
-                preset: str(c.preset) || 'default',
+                audio: str(c.audio) || undefined, initial_chaos: Number.isFinite(chaos) ? Math.max(0, Math.min(100, Math.round(chaos))) : 100,
+                chaos: bool(c.chaos, false) || undefined,
             };
             break;
         }

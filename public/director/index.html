@@ -638,6 +638,72 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .imagen-answer-overlay .answer-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 6px; }
 .imagen-answer-overlay .answer-value { font-size: 22px; font-weight: 800; color: #fff; }
 
+/* ── Adivina la canción ── */
+#cancionDirectorPanel .cn-left > * { flex-shrink: 0; }
+.cn-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.cn-song { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cn-song-ico { font-size: 28px; flex-shrink: 0; }
+.cn-song-txt { flex: 1; min-width: 160px; }
+.cn-song-name { font-size: 18px; font-weight: 800; color: var(--text); word-break: break-word; }
+.cn-song-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.cn-song-sub.live { color: var(--gold); }
+.cn-song-sub.err { color: var(--danger); }
+.cn-seek { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text2); }
+.cn-seek input { flex: 1; accent-color: var(--accent); height: 28px; }
+.cn-transport { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.cn-btn { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface2); color: var(--text); font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: inherit; }
+.cn-btn:active { transform: scale(.96); }
+.cn-btn.cn-play { width: 84px; height: 84px; font-size: 36px; border-color: var(--success); background: rgba(34,197,94,.15); color: var(--success); }
+.cn-btn.cn-play.playing { border-color: var(--gold); background: rgba(250,204,21,.12); color: var(--gold); }
+.cn-btn:disabled { opacity: .35; cursor: not-allowed; }
+.cn-vol { display: flex; align-items: center; gap: 6px; color: var(--text2); }
+.cn-vol input { width: 110px; accent-color: var(--accent); }
+.cn-play-hint { font-size: 12px; color: var(--text2); text-align: center; }
+.cn-answer label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); font-weight: 700; }
+.cn-answer-row { display: flex; gap: 8px; align-items: center; }
+.cn-answer-row input { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: #fff; font-family: inherit; }
+.cn-answer-row input.live { border-color: var(--gold); }
+.cn-answer-note { font-size: 12px; color: var(--text2); }
+.cn-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.cn-actions > button:not(.btn-sm) { min-height: 48px; padding: 0 22px; font-size: 16px; font-weight: 800; }
+.cn-actions .cn-done { color: var(--success); font-weight: 800; }
+.cn-switch { display: flex; align-items: center; gap: 10px; cursor: pointer; flex-wrap: wrap; }
+.cn-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.cn-switch-ui { width: 52px; height: 30px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); position: relative; flex-shrink: 0; transition: .2s; }
+.cn-switch-ui::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--text2); transition: .2s; }
+.cn-switch input:checked + .cn-switch-ui { background: rgba(239,68,68,.25); border-color: var(--danger); }
+.cn-switch input:checked + .cn-switch-ui::after { left: 25px; background: var(--danger); }
+.cn-switch b { font-size: 16px; }
+.cn-switch small { color: var(--text2); font-size: 12px; }
+.cn-chaos-body { display: none; flex-direction: column; gap: 6px; }
+.cn-chaos.on .cn-chaos-body { display: flex; }
+.cn-chaos.on { border-color: var(--danger); }
+#cnLevel { width: 100%; height: 36px; accent-color: var(--danger); }
+.cn-level-txt { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text2); }
+.cn-level-txt b { font-size: 15px; color: var(--text); }
+.cn-fx summary { cursor: pointer; font-size: 13px; color: var(--text2); padding: 6px 0; }
+.cn-fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.cn-fx-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.cn-fx-item.on { border-color: var(--danger); }
+.cn-fx-item label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cn-fx-item input[type=range] { width: 100%; accent-color: var(--danger); }
+.cn-fx-item .cn-eq { display: flex; gap: 4px; }
+.cn-fx-item .cn-eq span { font-size: 10px; color: var(--text2); }
+/* Selector de canción */
+.cn-picker-ov { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.7); display: none; align-items: center; justify-content: center; padding: 16px; }
+.cn-picker-ov.active { display: flex; }
+.cn-picker { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 560px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; }
+.cn-picker-head { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.cn-picker-head h3 { flex: 1; font-size: 16px; }
+.cn-picker-tools { display: flex; gap: 8px; padding: 10px 14px; }
+.cn-picker-tools input[type=search] { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 15px; font-family: inherit; }
+.cn-picker-list { overflow-y: auto; padding: 0 8px 10px; }
+.cn-pick { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 10px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font-size: 15px; cursor: pointer; font-family: inherit; }
+.cn-pick:hover, .cn-pick.cur { background: var(--surface2); }
+.cn-pick.cur { color: var(--accent); }
+.cn-pick small { color: var(--text2); margin-left: auto; flex-shrink: 0; }
+.cn-picker-msg { padding: 20px; text-align: center; color: var(--text2); }
+
 /* ── Precio director panel ── */
 .precio-layout { display: flex; gap: 20px; flex: 1; min-height: 0; }
 .precio-left { flex: 2; display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 14px); overflow-y: auto; }
@@ -1092,11 +1158,65 @@ body.round-type-karaoke #headerTimer { display: none !important; }
                 </div>
             </div>
 
-            <!-- Cancion director panel (iframe Chaos + buzzer) -->
+            <!-- Adivina la canción: reproductor propio (canción de la pregunta o cambiada en directo,
+                 Caos opcional al final) + pulsador. Motor en /director/cancion-player.js -->
             <div id="cancionDirectorPanel" style="display:none; flex:1; overflow:hidden;">
                 <div class="imagen-layout">
-                    <div class="imagen-left" style="padding:0; overflow:hidden;">
-                        <iframe id="cnChaosIframe" src="/director/chaos.html" allow="microphone" style="width:100%; height:100%; border:none; border-radius:var(--radius);"></iframe>
+                    <div class="imagen-left cn-left">
+                        <div class="cn-card">
+                            <div class="cn-song">
+                                <span class="cn-song-ico">&#127925;</span>
+                                <div class="cn-song-txt">
+                                    <div class="cn-song-name" id="cnSongName">Sin canción</div>
+                                    <div class="cn-song-sub" id="cnSongSub"></div>
+                                </div>
+                                <button class="btn-ghost btn-sm" id="cnSongOrig" style="display:none" onclick="cnUseOriginal()" title="Volver a la canción de la pregunta">&#8634; Original</button>
+                                <button class="btn-ghost btn-sm" onclick="cnOpenPicker()">&#128260; Cambiar canción</button>
+                            </div>
+                            <div class="cn-seek">
+                                <span id="cnTimeCur">0:00</span>
+                                <input type="range" id="cnSeek" min="0" max="1000" value="0" step="1">
+                                <span id="cnTimeTot">0:00</span>
+                            </div>
+                            <div class="cn-transport">
+                                <button class="cn-btn" onclick="cnRestart()" title="Desde el principio">&#9198;</button>
+                                <button class="cn-btn cn-play" id="cnPlayBtn" onclick="cnPlayPause()">&#9654;</button>
+                                <div class="cn-vol"><span>&#128266;</span><input type="range" id="cnVol" min="0" max="100" value="85"></div>
+                            </div>
+                            <div class="cn-play-hint" id="cnPlayHint">&#9654; Play abre el pulsador. Si alguien pulsa, la música se para.</div>
+                        </div>
+
+                        <div class="cn-card cn-answer">
+                            <label for="cnAnswer">Respuesta</label>
+                            <div class="cn-answer-row">
+                                <input id="cnAnswer" type="text" maxlength="200" autocomplete="off" placeholder="Título - artista">
+                                <button class="btn-ghost btn-sm" id="cnAnswerOrig" style="display:none" onclick="cnAnswerOriginal()" title="Volver a la respuesta de la pregunta">&#8634; Original</button>
+                            </div>
+                            <div class="cn-answer-note" id="cnAnswerNote">Si cambias de canción, cámbiala aquí: es la que verá la sala al resolver.</div>
+                            <div class="cn-actions">
+                                <button class="btn-accent" id="cnResolveBtn" onclick="emit('director:reveal_answer')">&#10004; Resolver</button>
+                                <button class="btn-ghost btn-sm" id="cnResultsBtn" style="display:none" onclick="emit('director:toggle_team_results')">&#128101; Mostrar resultados</button>
+                                <button class="btn-success" id="cnNextBtn" onclick="cnNext()">Siguiente canción &#9654;</button>
+                            </div>
+                        </div>
+
+                        <div class="cn-card cn-chaos" id="cnChaosCard">
+                            <label class="cn-switch">
+                                <input type="checkbox" id="cnChaosOn">
+                                <span class="cn-switch-ui"></span>
+                                <b>&#127744; Caos</b>
+                                <small id="cnChaosState">apagado: la canción suena tal cual</small>
+                            </label>
+                            <div class="cn-chaos-body" id="cnChaosBody">
+                                <input type="range" id="cnLevel" min="0" max="100" value="100">
+                                <div class="cn-level-txt"><span>Original</span><b id="cnLevelTxt">&#128121; Caos total</b><span>Caos</span></div>
+                                <details class="cn-fx">
+                                    <summary>&#9881; Ajustes</summary>
+                                    <div class="cn-fx-grid" id="cnFxGrid"></div>
+                                    <button class="btn-ghost btn-sm" onclick="cnResetFx()">Volver a los de serie</button>
+                                </details>
+                            </div>
+                        </div>
                     </div>
                     <div class="imagen-right">
                         <h4>&#128308; Pulsador</h4>
@@ -1116,6 +1236,21 @@ body.round-type-karaoke #headerTimer { display: none !important; }
                             <button class="btn-ghost btn-sm btn-block-all" onclick="toggleBlockAll()">&#10052; Congelar a todos</button>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Adivina la canción: elegir otra canción en directo (biblioteca o subir) -->
+            <div class="cn-picker-ov" id="cnPickerOv">
+                <div class="cn-picker">
+                    <div class="cn-picker-head">
+                        <h3>&#127925; Cambiar canción</h3>
+                        <button class="btn-ghost btn-sm" onclick="cnClosePicker()">Cerrar</button>
+                    </div>
+                    <div class="cn-picker-tools">
+                        <input type="search" id="cnPickSearch" placeholder="Buscar en la biblioteca…" autocomplete="off">
+                        <label class="btn-ghost btn-sm" style="cursor:pointer; display:flex; align-items:center;">&#11014; Subir mp3<input type="file" id="cnPickUpload" accept="audio/*" style="display:none"></label>
+                    </div>
+                    <div class="cn-picker-list" id="cnPickList"><div class="cn-picker-msg">Cargando…</div></div>
                 </div>
             </div>
 
@@ -1430,6 +1565,7 @@ body.round-type-karaoke #headerTimer { display: none !important; }
 <script src="/shared/image-shrink.js"></script>
 <script src="/shared/float-panels.js"></script>
 <script src="/shared/next-step.js"></script>
+<script src="/director/cancion-player.js"></script>
 <script>
 const S = {
     gameId: null, game: null, rounds: [],
@@ -1564,6 +1700,7 @@ function render() {
     else if (phase === 'answer_revealed') renderAnswerRevealed();
     else if (phase === 'round_end') renderRoundEnd();
     renderOtrasAward();
+    cnLeaveIfOut();
 
     // Reset pulsador answer toggle on question change
     if (ds.currentQuestionIdx !== _prevQIdx) {
@@ -2616,6 +2753,27 @@ function renderQuestionImagenFija() {
     }
 }
 
+// ── Adivina la canción ──
+// La canción suena en ESTE dispositivo (CancionPlayer). ▶ abre el pulsador a la vez; el primero
+// que pulsa la para (el servidor cierra el pulsador); con un fallo, ▶ lo vuelve a abrir.
+// Canción y respuesta se pueden cambiar en directo (ds.cancionLive, solo para esta partida).
+var CN = { key: null, qid: null, lastCola: 0, lib: null, seeking: false, fxBuilt: false };
+var CN_FX = [
+    { k: 'eq', n: '🎚️ Ecualizador' }, { k: 'dist', n: '🎸 Distorsión' }, { k: 'tremolo', n: '🚁 Trémolo' },
+    { k: 'flanger', n: '🤖 Flanger' }, { k: 'reverb', n: '⛪ Reverb' }, { k: 'chorus', n: '🥴 Chorus' }, { k: 'delay', n: '🗣️ Eco' },
+];
+function cnQ() { var ds = S.director; return ds && ds.questions ? ds.questions[ds.currentQuestionIdx] : null; }
+function cnLive(q) { var ds = S.director; return (q && ds && ds.cancionLive && ds.cancionLive[q.id]) || {}; }
+function cnAudioOf(q) { return cnLive(q).audio || ((q && q.content) || {}).audio || ''; }
+function cnAnswerOf(q) { return cnLive(q).answer || ((q && q.content) || {}).answer || ''; }
+function cnName(url) {
+    if (!url) return '';
+    var f = String(url).split('/').pop();
+    try { f = decodeURIComponent(f); } catch (e) {}
+    return f.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/^\d{10,}[_-]?(?:[0-9a-f]{6,}[_-]?)?/i, '').replace(/[_]+/g, ' ').trim() || f;
+}
+function cnFmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+
 function renderQuestionCancion() {
     var ds = S.director;
     if (!ds || ds.currentQuestionIdx < 0) return;
@@ -2623,20 +2781,246 @@ function renderQuestionCancion() {
     if (!q) return;
     var c = q.content || {};
     var idx = ds.currentQuestionIdx, total = ds.questions.length;
+    var revealed = ds.phase === 'answer_revealed';
 
     document.getElementById('questionCounter').textContent = 'Pregunta ' + (idx + 1) + ' de ' + total;
     document.getElementById('btnPrevQ').disabled = idx <= 0;
     var btnNext = document.getElementById('btnNextQ');
     if (idx >= total - 1) {
         btnNext.textContent = '✓ Terminar ronda';
-        btnNext.onclick = function() { handleFinishRound(); };
+        btnNext.onclick = function() { cnNext(); };
     } else {
         btnNext.innerHTML = 'Siguiente &#9654;';
-        btnNext.onclick = function() { handleNextQuestion(); };
+        btnNext.onclick = function() { cnNext(); };
     }
-
     document.getElementById('cancionDirectorPanel').style.display = 'flex';
     document.querySelector('.question-nav').style.display = '';
+    cnBuildFx();
+
+    // Pregunta nueva (o relanzada): su canción, su caos de serie y su respuesta
+    var key = q.id + ':' + (ds.questionEpoch || 0);
+    var ansEl = document.getElementById('cnAnswer');
+    if (key !== CN.key) {
+        CN.key = key; CN.qid = q.id; CN.lastCola = (S.colaPulsador || []).length;
+        CancionPlayer.stop();
+        CancionPlayer.load(cnAudioOf(q));
+        var lvl = Number(c.initial_chaos);
+        CancionPlayer.setLevel(isFinite(lvl) && c.initial_chaos !== undefined && c.initial_chaos !== null && c.initial_chaos !== '' ? lvl : 100);
+        CancionPlayer.setChaos(!!c.chaos);
+        ansEl.value = cnAnswerOf(q);
+        cnRenderChaos();
+    } else {
+        // Cambiada desde otro coordinador (o al volver a «Original»)
+        var want = cnAudioOf(q);
+        if (want !== (CancionPlayer.url || '')) CancionPlayer.load(want);
+        if (document.activeElement !== ansEl) ansEl.value = cnAnswerOf(q);
+    }
+
+    // Canción
+    var live = cnLive(q), url = CancionPlayer.url;
+    document.getElementById('cnSongName').textContent = url ? cnName(url) : 'Sin canción';
+    var sub = document.getElementById('cnSongSub');
+    if (!url) { sub.textContent = 'Esta pregunta no tiene canción: pulsa «Cambiar canción».'; sub.className = 'cn-song-sub err'; }
+    else if (CancionPlayer.failed()) { sub.textContent = 'No se puede cargar este audio: cámbialo.'; sub.className = 'cn-song-sub err'; }
+    else if (live.audio) { sub.textContent = 'Cambiada en directo (solo en esta partida)'; sub.className = 'cn-song-sub live'; }
+    else { sub.textContent = 'La de la pregunta'; sub.className = 'cn-song-sub'; }
+    document.getElementById('cnSongOrig').style.display = live.audio && c.audio ? '' : 'none';
+
+    // Respuesta
+    ansEl.classList.toggle('live', !!live.answer);
+    document.getElementById('cnAnswerOrig').style.display = live.answer ? '' : 'none';
+    document.getElementById('cnAnswerNote').textContent = live.answer
+        ? 'Cambiada en directo. Original: ' + (c.answer || '—')
+        : 'Si cambias de canción, cámbiala aquí: es la que verá la sala al resolver.';
+
+    // Acciones según el momento
+    document.getElementById('cnResolveBtn').style.display = revealed ? 'none' : '';
+    document.getElementById('cnResultsBtn').style.display = revealed ? '' : 'none';
+    var nb = document.getElementById('cnNextBtn');
+    nb.innerHTML = idx >= total - 1 ? '✓ Terminar ronda' : 'Siguiente canción &#9654;';
+    cnRenderHint();
+    cnUpdateTransport();
+}
+
+function cnRenderHint() {
+    var ds = S.director, el = document.getElementById('cnPlayHint');
+    if (!ds || !el) return;
+    var cola = S.colaPulsador || [];
+    if (ds.phase === 'answer_revealed') { el.innerHTML = ds.buzzerWinner ? '&#10004; Resuelta: ' + esc((S.equipos.find(function(e) { return e.id === ds.buzzerWinner; }) || {}).nombre || '') + ' acertó' : '&#10004; Resuelta. ▶ vuelve a poner la canción (sin pulsador).'; return; }
+    if (cola.length) { el.innerHTML = '&#128276; <b>' + esc(cola[0].nombre) + '</b> ha pulsado: ✓ Acierto o ✗ Fallo. Con un fallo, ▶ sigue la canción y reabre el pulsador.'; return; }
+    if (S.pulsadorActivo) { el.innerHTML = '&#128308; Pulsador abierto'; return; }
+    el.innerHTML = '&#9654; Play abre el pulsador. Si alguien pulsa, la música se para.';
+}
+
+// Alguien ha pulsado: la música se para (se llama desde renderBuzzer)
+function cnCheckBuzz() {
+    var ds = S.director;
+    var n = (S.colaPulsador || []).length;
+    if (ds && ds.currentRound && ds.currentRound.type === 'cancion' && n > CN.lastCola && CancionPlayer.isPlaying()) CancionPlayer.pause();
+    CN.lastCola = n;
+    if (ds && ds.currentRound && ds.currentRound.type === 'cancion') cnRenderHint();
+}
+
+// Fuera de la canción (otra ronda, espera, fin…): se apaga
+function cnLeaveIfOut() {
+    var ds = S.director;
+    var inSong = ds && ds.currentRound && ds.currentRound.type === 'cancion' && (ds.phase === 'question' || ds.phase === 'answer_revealed');
+    if (!inSong && CN.key) { CancionPlayer.stop(); CN.key = null; }
+}
+
+function cnPlayPause() {
+    if (CancionPlayer.isPlaying()) { CancionPlayer.pause(); return; }
+    if (!CancionPlayer.url) { toast('Esta pregunta no tiene canción: «Cambiar canción»'); return; }
+    var ds = S.director;
+    // Con la pregunta sin resolver, ▶ (re)abre el pulsador: también tras un fallo
+    if (ds && ds.phase === 'question' && !ds.buzzerWinner && (!S.pulsadorActivo || (S.colaPulsador || []).length)) {
+        CN.lastCola = 0;
+        emit('director:open_buzzer');
+    }
+    CancionPlayer.play().then(function(ok) { if (!ok) toast('No se ha podido reproducir la canción'); });
+}
+function cnRestart() { CancionPlayer.restart(); cnUpdateTransport(); }
+function cnNext() {
+    var ds = S.director;
+    CancionPlayer.stop();
+    if (ds && ds.currentQuestionIdx >= ds.questions.length - 1) handleFinishRound(); else handleNextQuestion();
+}
+function cnUseOriginal() { if (CN.qid) emit('director:cancion_set', { qid: CN.qid, audio: null }); }
+function cnAnswerOriginal() {
+    if (!CN.qid) return;
+    var q = cnQ(); document.getElementById('cnAnswer').value = (q && q.content && q.content.answer) || '';
+    emit('director:cancion_set', { qid: CN.qid, answer: null });
+}
+
+function cnUpdateTransport() {
+    var p = CancionPlayer, btn = document.getElementById('cnPlayBtn');
+    if (!btn) return;
+    var playing = p.isPlaying();
+    btn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
+    btn.classList.toggle('playing', playing);
+    btn.disabled = !p.url;
+    var d = p.duration(), t = p.time();
+    document.getElementById('cnTimeCur').textContent = cnFmt(t);
+    document.getElementById('cnTimeTot').textContent = cnFmt(d);
+    if (!CN.seeking) document.getElementById('cnSeek').value = d ? Math.round(t / d * 1000) : 0;
+}
+
+function cnRenderChaos() {
+    var on = CancionPlayer.chaos;
+    document.getElementById('cnChaosOn').checked = on;
+    document.getElementById('cnChaosCard').classList.toggle('on', on);
+    document.getElementById('cnChaosState').textContent = on ? 'encendido: la canción pasa por el filtro' : 'apagado: la canción suena tal cual';
+    document.getElementById('cnLevel').value = CancionPlayer.level;
+    document.getElementById('cnLevelTxt').textContent = CancionPlayer.levelLabel(CancionPlayer.level);
+    cnRenderFx();
+}
+
+function cnBuildFx() {
+    if (CN.fxBuilt) return;
+    CN.fxBuilt = true;
+    var grid = document.getElementById('cnFxGrid');
+    grid.innerHTML = CN_FX.map(function(f) {
+        var body = f.k === 'eq'
+            ? '<div class="cn-eq">' + ['low', 'mid', 'high'].map(function(b) { return '<div style="flex:1"><span>' + { low: 'Graves', mid: 'Medios', high: 'Agudos' }[b] + '</span><input type="range" min="0" max="100" data-fx="eq" data-f="' + b + '"></div>'; }).join('') + '</div>'
+            : '<input type="range" min="0" max="100" data-fx="' + f.k + '" data-f="v">';
+        return '<div class="cn-fx-item" data-fxi="' + f.k + '"><label><input type="checkbox" data-fx="' + f.k + '" data-f="on">' + f.n + '</label>' + body + '</div>';
+    }).join('');
+    grid.addEventListener('input', function(e) {
+        var t = e.target; if (!t.dataset || !t.dataset.fx) return;
+        CancionPlayer.setParam(t.dataset.fx, t.dataset.f, t.type === 'checkbox' ? t.checked : t.value);
+        if (t.type === 'checkbox') cnRenderFx();
+    });
+    document.getElementById('cnChaosOn').addEventListener('change', function() { CancionPlayer.setChaos(this.checked); cnRenderChaos(); });
+    document.getElementById('cnLevel').addEventListener('input', function() {
+        CancionPlayer.setLevel(this.value);
+        document.getElementById('cnLevelTxt').textContent = CancionPlayer.levelLabel(CancionPlayer.level);
+    });
+    document.getElementById('cnVol').value = CancionPlayer.volume;
+    document.getElementById('cnVol').addEventListener('input', function() { CancionPlayer.setVolume(this.value); });
+    var seek = document.getElementById('cnSeek');
+    seek.addEventListener('input', function() { CN.seeking = true; var d = CancionPlayer.duration(); document.getElementById('cnTimeCur').textContent = cnFmt(d * this.value / 1000); });
+    seek.addEventListener('change', function() { var d = CancionPlayer.duration(); if (d) CancionPlayer.seek(d * this.value / 1000); CN.seeking = false; cnUpdateTransport(); });
+    var ans = document.getElementById('cnAnswer');
+    ans.addEventListener('change', function() { if (CN.qid) emit('director:cancion_set', { qid: CN.qid, answer: this.value }); });
+    ans.addEventListener('keydown', function(e) { if (e.key === 'Enter') this.blur(); e.stopPropagation(); });
+    document.getElementById('cnPickSearch').addEventListener('input', cnRenderPicker);
+    document.getElementById('cnPickSearch').addEventListener('keydown', function(e) { e.stopPropagation(); });
+    document.getElementById('cnPickUpload').addEventListener('change', cnUploadSong);
+    document.getElementById('cnPickList').addEventListener('click', function(e) {
+        var b = e.target.closest && e.target.closest('[data-cn-url]');
+        if (b) cnChooseSong(b.dataset.cnUrl);
+    });
+    CancionPlayer.onChange = function() { cnUpdateTransport(); if (CN.key) { var q = cnQ(); if (q) { var sub = document.getElementById('cnSongSub'); if (CancionPlayer.failed()) { sub.textContent = 'No se puede cargar este audio: cámbialo.'; sub.className = 'cn-song-sub err'; } } } };
+    setInterval(function() { if (CN.key && CancionPlayer.isPlaying()) cnUpdateTransport(); }, 250);
+}
+
+function cnRenderFx() {
+    var p = CancionPlayer.params;
+    document.querySelectorAll('#cnFxGrid [data-fx]').forEach(function(i) {
+        var v = p[i.dataset.fx] && p[i.dataset.fx][i.dataset.f];
+        if (i.type === 'checkbox') i.checked = !!v; else i.value = v;
+    });
+    document.querySelectorAll('#cnFxGrid [data-fxi]').forEach(function(b) { b.classList.toggle('on', !!(p[b.dataset.fxi] && p[b.dataset.fxi].on)); });
+}
+function cnResetFx() { CancionPlayer.resetParams(); cnRenderFx(); }
+
+// Selector: biblioteca de audio (con buscador) o subir un mp3
+function cnOpenPicker() {
+    document.getElementById('cnPickerOv').classList.add('active');
+    document.getElementById('cnPickSearch').value = '';
+    cnLoadLibrary(false);
+}
+function cnClosePicker() { document.getElementById('cnPickerOv').classList.remove('active'); }
+function cnLoadLibrary(force) {
+    var list = document.getElementById('cnPickList');
+    if (CN.lib && !force) { cnRenderPicker(); return; }
+    list.innerHTML = '<div class="cn-picker-msg">Cargando…</div>';
+    fetch('/api/media/audio').then(function(r) {
+        if (r.status === 401) throw new Error('Sesión caducada: recarga el coordinador');
+        return r.json();
+    }).then(function(files) {
+        CN.lib = Array.isArray(files) ? files : [];
+        cnRenderPicker();
+    }).catch(function(e) { list.innerHTML = '<div class="cn-picker-msg">' + esc(e.message || 'Error al cargar la biblioteca') + '</div>'; });
+}
+function cnRenderPicker() {
+    var list = document.getElementById('cnPickList');
+    if (!CN.lib) return;
+    var norm = function(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+    var qs = norm(document.getElementById('cnPickSearch').value).trim();
+    var cur = CancionPlayer.url || '';
+    var items = CN.lib.filter(function(f) { return !qs || norm(cnName(f.url) + ' ' + f.name).indexOf(qs) >= 0; });
+    if (!items.length) { list.innerHTML = '<div class="cn-picker-msg">' + (CN.lib.length ? 'Ninguna coincide' : 'No hay audios en la biblioteca: sube uno') + '</div>'; return; }
+    list.innerHTML = items.map(function(f) {
+        return '<button type="button" class="cn-pick' + (f.url === cur ? ' cur' : '') + '" data-cn-url="' + esc(f.url) + '">&#127925; ' + esc(cnName(f.url))
+            + '<small>' + (f.url === cur ? 'la actual' : (Math.round((f.size || 0) / 1024 / 102.4) / 10) + ' MB') + '</small></button>';
+    }).join('');
+}
+function cnChooseSong(url) {
+    if (!CN.qid || !url) return;
+    cnClosePicker();
+    CancionPlayer.stop();
+    CancionPlayer.load(url);
+    emit('director:cancion_set', { qid: CN.qid, audio: url });
+    toast('Canción cambiada. Revisa la respuesta.');
+    var a = document.getElementById('cnAnswer'); try { a.focus(); a.select(); } catch (e) {}
+}
+async function cnUploadSong() {
+    var file = this.files && this.files[0];
+    this.value = '';
+    if (!file) return;
+    var list = document.getElementById('cnPickList');
+    list.innerHTML = '<div class="cn-picker-msg">Subiendo ' + esc(file.name) + '…</div>';
+    var form = new FormData(); form.append('file', file);
+    try {
+        var res = await fetch('/api/upload/audio', { method: 'POST', body: form });
+        var data = await res.json().catch(function() { return {}; });
+        if (!res.ok || !data.url) throw new Error(data.error || 'No se ha podido subir');
+        CN.lib = null;
+        cnChooseSong(data.url);
+    } catch (e) {
+        list.innerHTML = '<div class="cn-picker-msg">' + esc(e.message) + '</div>';
+    }
 }
 
 // ── Question ──
@@ -3164,6 +3548,15 @@ function renderAnswerRevealed() {
         renderQuestionPrecio();
         return;
     }
+    // Adivina la canción: el reproductor se queda (se puede volver a poner la canción y pasar a la siguiente)
+    if (roundType === 'cancion') {
+        ['karaokeDirectorPanel', 'pulsadorDirectorPanel', 'precioDirectorPanel', 'ruletaDirectorPanel', 'imagenDirectorPanel', 'imagenFijaDirectorPanel', 'questionCard', 'questionDefaultActions']
+            .forEach(function(id) { document.getElementById(id).style.display = 'none'; });
+        document.querySelectorAll('.phase').forEach(function(el) { el.classList.remove('active'); });
+        document.getElementById('phase-question').classList.add('active');
+        renderQuestionCancion();
+        return;
+    }
     // Hide dedicated panels from question phase
     document.getElementById('pulsadorDirectorPanel').style.display = 'none';
     document.getElementById('precioDirectorPanel').style.display = 'none';
@@ -3619,6 +4012,7 @@ function renderBuzzer() {
     _renderBuzzerInto('imgBuzzerAlert', 'imgQueueList', 'imgFirstName', 'imgBtnCorrect', 'imgBtnWrong');
     _renderBuzzerInto('ifBuzzerAlert', 'ifQueueList', 'ifFirstName', 'ifBtnCorrect', 'ifBtnWrong');
     _renderBuzzerInto('cnBuzzerAlert', 'cnQueueList', 'cnFirstName', 'cnBtnCorrect', 'cnBtnWrong');
+    cnCheckBuzz();
 }
 
 function markFirst(correct) {
@@ -4720,6 +5114,7 @@ function renderBonoLog() {
             case 'scored': icon = '📊'; text = 'Pregunta puntuada: <b>' + e.hits + '</b> de ' + e.total + ' equipos acertaron' + (e.answered < e.total ? ' (' + (e.total - e.answered) + ' sin responder)' : ''); break;
             case 'pic_start': icon = e.tabu ? '🗣️' : '✏️'; text = e.tabu ? (e.team ? 'Empieza a explicar ' + team : 'Empieza a explicar el atril') : (e.team ? 'Empieza a dibujar ' + team : 'Empieza a dibujar la pizarra'); break;
             case 'pic_drawer': icon = e.tabu ? '🗣️' : '🖍️'; text = team + ' ' + _blPts(e.pts) + (e.tabu ? ' por explicar' : ' por dibujar'); break;
+            case 'cancion_live': icon = '🎵'; text = (e.audio ? 'Canción cambiada en directo: ' + esc(e.audio) : 'Canción original') + ' · respuesta: ' + (e.answer ? esc(e.answer) : 'la original'); break;
             case 'tabu': icon = '🚫'; text = '¡Tabú!' + (e.team ? ' ' + team + (e.pts ? ' ' + _blPts(e.pts) : '') : ' Palabra anulada'); break;
             case 'abierta_closed': icon = '✍️'; text = 'Respuestas cerradas: <b>' + e.answered + '</b> de ' + e.total + ' equipos respondieron. A corregir'; break;
             case 'abierta_fix': icon = '🩹'; text = 'Rectificado (subpregunta ' + e.sub + ' ' + (e.ok ? '✓' : '✗') + '): ' + (e.teams || []).map(esc).join(', ')

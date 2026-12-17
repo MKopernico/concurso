@@ -192,6 +192,12 @@ router.delete('/media/:type/:filename', (req, res) => {
         if (inUse.length) return res.status(409).json({ error: 'El archivo está en uso', inUse });
     }
     fs.unlinkSync(filePath);
+    // Lo borrado sale también de la playlist por defecto (antes se quedaba y la precarga del
+    // coordinador avisaba de «archivo que no existe» en todos los juegos)
+    const delUrl = '/uploads/' + type + '/' + safe;
+    const pl = readPlaylist();
+    const kept = pl.filter(x => { try { return decodeURIComponent(x) !== delUrl; } catch { return x !== delUrl; } });
+    if (kept.length !== pl.length) writePlaylist(kept);
     res.json({ ok: true });
 });
 
@@ -228,7 +234,8 @@ router.put('/audio/default-playlist', express.json(), (req, res) => {
 // Devuelve solo URLs + tamaño + versión (nunca el contenido de las preguntas).
 //   role=play     → imágenes (requiere pase del juego)
 //   role=screen   → imágenes + vídeos (público, igual que /screen)
-//   role=director → imágenes + audio + playlist por defecto (requiere sesión)
+//   role=director → imágenes + audio del juego (requiere sesión). La playlist por defecto ya no:
+//   era del Chaos Studio antiguo y, con audios borrados, cada juego avisaba de mp3 que no existen.
 
 const KIND_BY_EXT = {
     images: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif', 'bmp'],
@@ -280,7 +287,6 @@ router.get('/games/:id/assets', (req, res) => {
 
     const urls = gameUploadUrls(req.params.id);
     if (!urls) return res.status(404).json({ error: 'juego no encontrado' });
-    if (role === 'director') readPlaylist().forEach(u => { if (String(u).startsWith('/uploads/')) urls.add(u); });
 
     const kinds = ROLE_KINDS[role];
     const sounds = role === 'screen' ? gameSoundUrls(req.params.id) : new Set();
@@ -330,7 +336,7 @@ const EXAMPLE_ROWS = {
     ruleta: [['Ejemplo · Ruleta', 'Refrán', 'Más vale tarde que nunca', 500, '']],
     imagen: [['Ejemplo · Adivina la imagen', '¿Qué paisaje es?', 'Montañas junto a un lago', EJ_IMG, 500]],
     imagen_fija: [['Ejemplo · Imagen fija', '¿A qué hora del día es esta imagen?', EJ_IMG, '', 'Al amanecer', 'si', '', '', '', 500]],
-    cancion: [['Ejemplo · Adivina la canción', '¿Qué canción es?', 'Cumpleaños feliz', '', '', 100, 'default', 500]],
+    cancion: [['Ejemplo · Adivina la canción', '¿Qué canción es?', 'Cumpleaños feliz', '', '', 100, 'no', 500]],
     identidad: [
         ['Ejemplo · Identidad', 'Empareja cada país con su capital', '', 'España', '', 'Madrid', 'Cuatro capitales europeas', 500, 60],
         ['Ejemplo · Identidad', '', '', 'Francia', '', 'París'],
