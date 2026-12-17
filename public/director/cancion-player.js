@@ -13,9 +13,9 @@
         eq:      { on: true,  low: 85, mid: 30, high: 15 },  // suena «a teléfono»
         dist:    { on: true,  v: 35 },
         tremolo: { on: true,  v: 45 },
-        flanger: { on: true,  v: 55 },
-        chorus:  { on: false, v: 50 },
-        delay:   { on: false, v: 35 },
+        flanger: { on: true,  v: 45 },
+        chorus:  { on: true,  v: 80 },  // ajuste elegido por el usuario (dic. 2026): todo encendido
+        delay:   { on: true,  v: 45 },
         reverb:  { on: true,  v: 40 },
     };
     var LS_KEY = 'gs_cancion_caos';
