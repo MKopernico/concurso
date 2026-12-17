@@ -22,6 +22,7 @@ const { imageSize } = require('image-size');
 const { db } = require('../db');
 const { UPLOADS_DIR } = require('../paths');
 const { sanitizeName, uniqueName, gameUploadUrls } = require('./uploads').helpers;
+const Biblioteca = require('./claude-biblioteca');
 
 const ENABLED = process.env.GAMESHOW_KIT !== '1';
 const MAX_SIDE = 1920;
@@ -170,7 +171,7 @@ function flatten(img, rgba) {
 }
 
 // Guarda un archivo (Buffer) o una ruta temporal (se mueve) en la biblioteca. nameHint: nombre original.
-async function saveMedia(src, nameHint, { svgClean = true } = {}) {
+async function saveMedia(src, nameHint, { svgClean = true, dedupe = true } = {}) {
     const fromPath = typeof src === 'string' ? src : null;
     let buf = fromPath ? null : src;
     let head = buf;
@@ -195,6 +196,20 @@ async function saveMedia(src, nameHint, { svgClean = true } = {}) {
         } else {
             const r = await serial(() => shrink(buf, type));
             if (r) { out = r; note = 'reducida: ' + r.note; }
+        }
+    }
+    // ¿Ya está en la biblioteca idéntico? Entonces no se guarda otra copia (ni del archivo tal cual llega ni del reducido)
+    if (dedupe) {
+        const probes = [];
+        const probe = (b) => probes.push({ size: b.length, sha: crypto.createHash('sha256').update(b).digest('hex') });
+        if (out) probe(out.buffer);
+        if (buf) probe(buf);
+        else if (!out) probes.push({ size, sha: await Biblioteca.sha256File(fromPath, size, fs.statSync(fromPath).mtimeMs) });
+        const same = await Biblioteca.findIdentical(type.kind, probes);
+        if (same) {
+            const r = { url: same.url, kind: type.kind, size_kb: Math.max(1, Math.round(same.size / 1024)), ya_existia: true, note: `Ya estaba en la biblioteca como ${same.name}: no se ha guardado otra copia, usa esa dirección.${Biblioteca._test.goodName(same.name) ? '' : ' (Su nombre no dice nada: si quieres, «renombrar_medio».)'}` };
+            if (type.kind === 'images') { try { const d = imageSize(fs.readFileSync(same.abs)); r.width = d.width; r.height = d.height; } catch {} }
+            return r;
         }
     }
     const { base } = sanitizeName(nameHint || 'archivo');
@@ -763,12 +778,13 @@ const TOOLS = [
 // Cabeceras para /uploads: un SVG abierto directamente no puede ejecutar nada en nuestro dominio
 function uploadsHeaders(req, res, next) {
     res.set('X-Content-Type-Options', 'nosniff');
+    if (/\/_papelera(\/|$)/.test(req.path)) return res.status(404).end(); // la papelera de Claude no se sirve
     if (/\.svg$/i.test(req.path)) res.set('Content-Security-Policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; sandbox");
     next();
 }
 
 module.exports = {
-    TOOLS, linkRouter, exportRouter, uploadsHeaders, setLogger: (fn) => { logHook = fn; },
+    TOOLS, linkRouter, exportRouter, uploadsHeaders, jimp, setLogger: (fn) => { logHook = fn; },
     // para las pruebas
     _test: { sniff, cleanSvg, privateIp, directUrl, links },
 };

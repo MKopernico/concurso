@@ -17,7 +17,7 @@ const express = require('express');
 const multer = require('multer');
 const { imageSize } = require('image-size');
 const { db } = require('../db');
-const { UPLOADS_DIR, REDUCED_LOG, sanitizeName, uniqueName, kindOf, gameUploadUrls } = require('./uploads').helpers;
+const { UPLOADS_DIR, REDUCED_LOG, MOVES_LOG, sanitizeName, uniqueName, kindOf, gameUploadUrls } = require('./uploads').helpers;
 
 const router = express.Router();
 
@@ -218,12 +218,24 @@ router.post('/media/images/restore', (req, res) => {
 
 // URL vieja de una foto que cambió de formato → la nueva (montado tras express.static('/uploads'):
 // solo se llega aquí si el archivo ya no existe).
+// También vale para lo que renombra o unifica el conector de Claude (config/medios-movidos.json,
+// imágenes, audios y vídeos): ver routes/claude-biblioteca.js.
+function readMoves() {
+    try { return (JSON.parse(fs.readFileSync(MOVES_LOG, 'utf8')).entries || []).map(e => ({ url: e.from, newUrl: e.to })); } catch (e) { return []; }
+}
+function allMoves() { return readLogSafe().concat(readMoves()).filter(e => e.url && e.newUrl && e.newUrl !== e.url); }
+function resetMovedCache() { movedCache = null; }
+// '/uploads/<tipo>/x' → ruta en disco (cualquier tipo; nunca carpetas internas ni ocultos)
+function mediaAbs(url) {
+    const m = /^\/uploads\/(images|audio|videos)\/([^/\\]+)$/.exec(decode(String(url || '')));
+    return m && !/^[._]/.test(m[2]) ? path.join(UPLOADS_DIR, m[1], m[2]) : null;
+}
 let movedCache = null;
 function movedRedirect(req, res, next) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     if (!movedCache) {
         movedCache = new Map();
-        for (const e of readLogSafe()) if (e.newUrl !== e.url) movedCache.set(e.url, e.newUrl);
+        for (const e of allMoves()) movedCache.set(e.url, e.newUrl);
     }
     let to = movedCache.get(decode('/uploads' + req.path));
     for (let i = 0; i < 5 && to && movedCache.has(to); i++) to = movedCache.get(to); // reducida dos veces
@@ -236,12 +248,12 @@ function movedRedirect(req, res, next) {
 // no, la precarga la daría por perdida y el juego offline se iría sin ella).
 function fixMovedRefs() {
     const map = new Map();
-    for (const e of readLogSafe()) if (e.newUrl !== e.url) map.set(e.url, e.newUrl);
+    for (const e of allMoves()) map.set(e.url, e.newUrl);
     if (!map.size) return 0;
     for (const [from, to] of map) { // reducida dos veces: directamente a la última
         let t = to;
         for (let i = 0; i < 5 && map.has(t); i++) t = map.get(t);
-        if (fs.existsSync(imagePath(from) || '') || !fs.existsSync(imagePath(t) || '')) map.delete(from);
+        if (fs.existsSync(mediaAbs(from) || '') || !fs.existsSync(mediaAbs(t) || '')) map.delete(from);
         else map.set(from, t);
     }
     return map.size ? rewriteRefs(map) : 0;
@@ -256,3 +268,5 @@ router.use((err, req, res, next) => {
 module.exports = router;
 module.exports.movedRedirect = movedRedirect;
 module.exports.fixMovedRefs = fixMovedRefs;
+module.exports.rewriteRefs = rewriteRefs;
+module.exports.resetMovedCache = resetMovedCache;

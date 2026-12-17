@@ -42,6 +42,7 @@ Si el encargo es claro (por ejemplo «duplica la Batidora X y añade una ronda d
 - El texto pasa **tal cual**: enunciados, opciones y nombres. Las erratas, tildes, signos o datos que veas mal **no los cambies**: van al informe (antes → después y por qué) y se aplican solo con su sí.
 - Si la app necesita un texto que el PPT no trae, escríbelo y dilo en el informe.
 - **Imágenes**: súbelas con las herramientas de medios (`descargar_medio` si tienen enlace; si no, `enlace_subida` y que el usuario arrastre los archivos). Las fotos verticales se encuadran a 16:9 como dice la guía; **los carteles de película, portadas y otras imágenes verticales a propósito se quedan verticales**.
+- **Limpiar la biblioteca** (borrar, renombrar, duplicados): sigue la sección «Limpiar la biblioteca» de la guía. Resumen: mira primero con `uso_medios`, enséñale la lista al usuario y **no confirmes nada sin su sí** (`confirmar: true`); un medio en uso no se borra salvo que lo pida expresamente.
 - Respeta el orden del PPT salvo que te digan otra cosa.
 
 ## 4. Revisar

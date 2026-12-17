@@ -66,7 +66,7 @@ const MP3 = Buffer.concat([Buffer.from('ID3\x03\x00\x00\x00\x00\x00\x00', 'latin
         if (req.url === '/foto') { res.writeHead(302, { Location: '/archivos/ruta-larga.bin' }); return res.end(); }
         if (req.url === '/archivos/ruta-larga.bin') { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="Torre de Pisa.jpg"' }); return res.end(bigJpg); }
         if (req.url === '/pagina') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('<!DOCTYPE html><html><body>hola</body></html>'); }
-        if (req.url === '/audio/cancion.mp3') { res.writeHead(200); return res.end(MP3); }
+        if (req.url === '/audio/cancion.mp3') { res.writeHead(200); return res.end(Buffer.concat([MP3, Buffer.from('distinto')])); }
         res.writeHead(404); res.end('no');
     }).listen(WEB);
     await startServer({ GAMESHOW_TEST_FETCH_LOCAL: '1' });
@@ -130,6 +130,8 @@ const MP3 = Buffer.concat([Buffer.from('ID3\x03\x00\x00\x00\x00\x00\x00', 'latin
     check('…y devuelve una vista previa (imagen)', dl.images.length === 1 && dl.images[0].mimeType === 'image/jpeg' && dl.images[0].data.length > 1000);
     const dlName = await call('descargar_medio', { url: `http://127.0.0.1:${WEB}/audio/cancion.mp3`, nombre: 'Música de fondo' });
     check('descargar_medio con nombre propio (audio)', !dlName.error && dlName.json.url === '/uploads/audio/musica-de-fondo.mp3', dlName.text);
+    const dlAgain = await call('descargar_medio', { url: `http://127.0.0.1:${WEB}/audio/cancion.mp3`, nombre: 'Otra vez' });
+    check('Descargar lo que ya está → reutiliza el existente (ya_existia), sin copia', dlAgain.json && dlAgain.json.url === '/uploads/audio/musica-de-fondo.mp3' && dlAgain.json.ya_existia === true, dlAgain.text);
     check('Una página web → error que pide el enlace directo', /página web/.test((await call('descargar_medio', { url: `http://127.0.0.1:${WEB}/pagina` })).text));
     check('404 → error con el código', /404/.test((await call('descargar_medio', { url: `http://127.0.0.1:${WEB}/nada` })).text));
     check('file:// → solo http(s)', /http\(s\)/.test((await call('descargar_medio', { url: 'file:///etc/passwd' })).text));

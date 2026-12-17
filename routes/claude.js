@@ -28,6 +28,7 @@ const Letras = require('../public/shared/letras.js');
 const LetrasDict = require('../letras-dict.js');
 const Guide = require('./claude-guide');
 const Media = require('./claude-media');
+const Biblioteca = require('./claude-biblioteca');
 const Review = require('./claude-review');
 const Reports = require('./claude-reports');
 
@@ -938,6 +939,9 @@ TOOLS.push(...Media.TOOLS);
 // Informe para validar y criterios de la casa (routes/claude-reports.js)
 TOOLS.push(...Reports.makeTools({ getGame, ToolError }));
 Media.setLogger(addLog);
+// Biblioteca: dónde se usa, borrar a la papelera, renombrar, duplicados (routes/claude-biblioteca.js)
+TOOLS.push(...Biblioteca.TOOLS);
+Biblioteca.init({ log: addLog, live, jimp: Media.jimp });
 const TOOL_MAP = new Map(TOOLS.map(t => [t.name, t]));
 
 function reorder(table, col, val, order, what) {

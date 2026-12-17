@@ -10,3 +10,5 @@ uploads/audio/*
 tmp/
 uploads/videos/*
 tmp-claude/
+
+config/*.json
