@@ -117,6 +117,7 @@ input:focus { border-color: var(--accent); }
 /* Pictionary: el equipo que dibuja ve la pizarra a pantalla completa */
 .gp-pic { padding: 8px; }
 .gp-pic #picWait { flex: 1; min-height: 0; }
+.gp-buzzer .tabu-explica { font-size: 48px; font-weight: 900; letter-spacing: 6px; line-height: 1.05; }
 .gp-buzzer .pic-cat-line { font-size: 18px; font-weight: 600; opacity: .8; margin-top: 6px; }
 /* ── Modo sin pantalla: escenario arriba y botones debajo ── */
 .stage { position: absolute; left: 0; right: 0; top: 0; height: var(--stageH, 60%); z-index: 3; padding: 6px 8px 0; box-sizing: border-box; }
@@ -1990,7 +1991,7 @@ function renderBuzzer() {
         // Quién explica (en el modo sin pantalla se ve en el escenario y esto se oculta)
         var tp = ps.pictionary || {};
         stmtEl.style.display = '';
-        stmtEl.innerHTML = (tp.mode === 'ipad' ? '🗣️ ¡Atentos! Explica la organización' : '🗣️ Explica <b>' + esc(tp.drawerName || '…') + '</b>')
+        stmtEl.innerHTML = '<div class="tabu-explica">EXPLICA</div>' + (tp.mode === 'ipad' ? 'la organización' : '<b>' + esc(tp.drawerName || '…') + '</b>')
             + (c.category ? '<div class="pic-cat-line">Categoría: ' + esc(c.category) + '</div>' : '');
     } else if (ps.roundType === 'pictionary') {
         // Quién dibuja (en el modo sin pantalla se ve en el escenario y esto se oculta)
@@ -3220,7 +3221,7 @@ function renderRevealed() {
         var w = ps.buzzerWinner;
         var failed = (ps.buzzerFailed || []).indexOf(me) >= 0;
         var isTabu = type === 'tabu', tabuHit = isTabu && ps.pictionary && ps.pictionary.tabu;
-        if (tabuHit) res = mine && mine.drawer ? { cls: 'lose', html: '🚫 ¡TABÚ!' + pts(mine.points) + '<div class="reveal-sub">Dijisteis una palabra prohibida</div>' } : { cls: 'info', html: '🚫 ¡Tabú! Palabra anulada' };
+        if (tabuHit) res = mine && mine.drawer ? { cls: 'lose', html: '¡TABÚ!' + pts(mine.points) + '<div class="reveal-sub">Dijisteis una palabra prohibida</div>' } : { cls: 'info', html: '<span style="color:#ef4444">¡TABÚ!</span> Palabra anulada' };
         else if (mine && mine.drawer && isTabu) res = w ? { cls: 'win', html: '🗣️ ¡LO ADIVINARON!' + pts(mine.points, mine.extra) + '<div class="reveal-sub">Acertó el equipo ' + esc(teamName(w)) + '</div>' } : { cls: 'info', html: '🗣️ Esta vez nadie lo adivinó' };
         else if (mine && mine.drawer) res = w ? { cls: 'win', html: '✏️ ¡LO ADIVINARON!' + pts(mine.points, mine.extra) + '<div class="reveal-sub">Acertó el equipo ' + esc(teamName(w)) + '</div>' } : { cls: 'info', html: '✏️ Esta vez nadie lo adivinó' };
         else if (w && w === me) res = { cls: 'win', html: '✅ ¡ACERTASTE!' + pts(ps.buzzerPoints) };
@@ -3277,7 +3278,7 @@ function renderTabu() {
     var box = document.getElementById('tabuBox');
     var html;
     if (p.step !== 'drawing') {
-        html = '<div class="pic-msg"><div class="pic-msg-card"><div class="pic-msg-icon">🗣️</div><div class="pic-msg-title">¡Os toca explicar!</div>'
+        html = '<div class="pic-msg"><div class="pic-msg-card"><div class="pic-msg-title">¡Os toca explicar!</div>'
             + '<div class="pic-msg-sub">Decidid quién explica.<br>La palabra y las prohibidas aparecerán aquí cuando empiece el tiempo.<br>Sin decir las prohibidas, ni gestos, ni «suena como…».</div></div></div>';
     } else {
         var w = _pic.word && _pic.word.k === ps.questionKey ? _pic.word : null;

@@ -325,6 +325,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 .pi-word { font-size: clamp(48px, 8vw, 120px); font-weight: 900; color: #fde047; line-height: 1.05; }
 .pi-result { font-size: clamp(22px, 3vw, 40px); font-weight: 800; }
 .pi-result.bad { color: #fca5a5; }
+.pic-scr-intro .pi-label.pi-explica { font-size: clamp(4rem, 11vw, 10rem); font-weight: 900; letter-spacing: 8px; line-height: 1; color: #fff; text-shadow: 0 0 30px rgba(255,255,255,.35), 0 4px 18px rgba(0,0,0,.35); }
+.pi-result.pi-tabu-big { font-size: clamp(4.5rem, 13vw, 12rem); font-weight: 900; letter-spacing: 4px; line-height: 1; color: #ef4444; text-shadow: 0 0 40px rgba(239,68,68,.55), 0 4px 18px rgba(0,0,0,.35); }
 #phase-question.pic-mode #buzzerQueue { top: auto; bottom: 4%; }
 html.embed #picScreenWrap { padding: 8px; gap: 6px; }
 html.embed .pic-scr-head { padding-right: 0; padding-left: 0; }
@@ -1651,15 +1653,15 @@ function renderTabuScreen(c, revealed, p) {
     wordEl.innerHTML = ''; wordEl._h = '';
     var html;
     if (!revealed) {
-        var who = p.mode === 'ipad' ? '<div class="pi-team">¡Atentos!</div>'
+        var who = p.mode === 'ipad' ? '<div class="pi-team">La organización</div>'
             : (p.drawer ? '<div class="pi-team">' + picTeamHtml(p.drawer, p.drawerName) + '</div>' : '<div class="pi-team">…</div>');
-        html = '<div class="pi-icon">🗣️</div><div class="pi-label">' + (p.mode === 'ipad' ? 'Explica la organización' : 'Explica') + '</div>' + who
+        html = '<div class="pi-label pi-explica">Explica</div>' + who
             + (c.category ? '<div class="pi-cat">Categoría: ' + esc(c.category) + '</div>' : '')
             + (p.step === 'drawing' && p.paused ? '<div class="pi-cat">⏸ Tiempo parado</div>' : '');
     } else {
         var winner = ps.buzzerWinner ? ((ps.equipos || []).find(function(e) { return e.id === ps.buzzerWinner; }) || {}).nombre : null;
         var taboo = Array.isArray(c.taboo) ? c.taboo : [];
-        html = (p.tabu ? '<div class="pi-icon">🚫</div><div class="pi-result bad">¡Tabú!</div>' : '')
+        html = (p.tabu ? '<div class="pi-result pi-tabu-big">¡TABÚ!</div>' : '')
             + '<div class="pi-word">' + esc(c.word || '') + '</div>'
             + (taboo.length ? '<div class="pi-tabu">' + taboo.map(function(t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' : '')
             + (p.tabu ? '' : '<div class="pi-result">' + (winner ? '¡Acertó ' + esc(winner) + '!' : 'Nadie lo adivinó') + '</div>');

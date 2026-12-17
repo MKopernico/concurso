@@ -83,12 +83,12 @@ function render() {
     var isPic = ps.roundType === 'pictionary';
     // Tabú con el iPad de la organización: aquí se lee la palabra y las prohibidas (sin pizarra)
     if (ps.roundType === 'tabu' && (ps.phase === 'question' || ps.phase === 'answer_revealed')) {
-        if (p && p.mode === 'equipos') { msg('🗣️', 'Ahora explica un equipo en su iPad', 'En esta ronda no se usa este iPad.'); return; }
-        if (ps.phase === 'question' && p && p.step !== 'drawing') { msg('🗣️', '¡Prepárate para explicar!', 'La palabra y las prohibidas aparecerán aquí cuando empiece el tiempo.<br>Sin decir las prohibidas, ni gestos, ni «suena como…».'); return; }
+        if (p && p.mode === 'equipos') { msg('', 'Ahora explica un equipo en su iPad', 'En esta ronda no se usa este iPad.'); return; }
+        if (ps.phase === 'question' && p && p.step !== 'drawing') { msg('', '¡Prepárate para explicar!', 'La palabra y las prohibidas aparecerán aquí cuando empiece el tiempo.<br>Sin decir las prohibidas, ni gestos, ni «suena como…».'); return; }
         if (ps.phase === 'question') { showTabu(); return; }
         var tw = (ps.question && ps.question.content || {}).word || (word && word.k === ps.questionKey ? word.word : '');
         var twho = ps.buzzerWinner ? ((ps.equipos || []).find(function(e) { return e.id === ps.buzzerWinner; }) || {}).nombre : null;
-        msg(p && p.tabu ? '🚫' : '🎉', p && p.tabu ? '¡Tabú! Palabra anulada' : twho ? '¡Lo ha adivinado ' + esc(twho) + '!' : 'Esta vez nadie lo adivinó', '', tw ? '<div class="pic-msg-word">' + esc(tw) + '</div>' : '');
+        msg(p && p.tabu ? '' : '🎉', p && p.tabu ? '<span style="color:#ef4444">¡TABÚ!</span> Palabra anulada' : twho ? '¡Lo ha adivinado ' + esc(twho) + '!' : 'Esta vez nadie lo adivinó', '', tw ? '<div class="pic-msg-word">' + esc(tw) + '</div>' : '');
         return;
     }
     if (isPic && p && p.mode === 'equipos' && (ps.phase === 'question' || ps.phase === 'answer_revealed')) {
