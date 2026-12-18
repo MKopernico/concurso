@@ -1587,9 +1587,14 @@ function renderQuestion(type, newQuestion, optionsJustRevealed) {
         renderBuzzerQueue();
         document.getElementById('buzzerQueue').style.display = 'flex';
     } else if (type === 'otras') {
-        // Prueba de sala: instrucciones y/o foto (sin pulsador ni tiempo); si no hay nada, el logo de la ronda
+        // Prueba de sala: instrucciones y/o foto (sin tiempo); si no hay nada, el logo de la ronda.
+        // Con el pulsador abierto, la cola de quién ha pulsado (como en Imagen fija)
         if (!c.statement) stmtEl.style.display = 'none';
         if (c.image) { if (media.getAttribute('src') !== c.image) media.src = c.image; media.style.display = ''; }
+        if (ps.pulsadorActivo || (ps.colaPulsador && ps.colaPulsador.length)) {
+            renderBuzzerQueue();
+            document.getElementById('buzzerQueue').style.display = 'flex';
+        }
     } else if (type === 'pictionary' || type === 'tabu') {
         stmtEl.style.display = 'none';
         document.getElementById('qMedia').style.display = 'none';

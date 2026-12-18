@@ -15,7 +15,7 @@ const SRC = path.join(REPO, 'streamdeck');
 const UUID = 'com.kopernico.gameshow';
 const OUT_DIR = path.join(REPO, 'tmp', 'streamdeck', UUID + '.sdPlugin');
 const DEST = path.join(REPO, 'public', 'descargas', 'GameShow.streamDeckPlugin');
-const VERSION = '1.0.3.0'; // subirla en cada cambio: el programa Stream Deck lo ve como actualización y el panel avisa
+const VERSION = '1.0.4.0'; // subirla en cada cambio: el programa Stream Deck lo ve como actualización y el panel avisa
 
 // Huella de todo lo que entra en el complemento (la prueba avisa si el archivo descargable está viejo)
 function sourcesHash() {

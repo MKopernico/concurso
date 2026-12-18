@@ -153,6 +153,10 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .otras-award { margin: 12px auto 0; width: 100%; max-width: 920px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; text-align: left; }
 .otras-award h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--text2); margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .otras-award h4 .oa-pts { color: var(--success); font-size: 15px; letter-spacing: 0; }
+.otras-award h4 .ob-hint { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
+.otras-buzz .pulsador-queue-list { max-height: 30vh; }
+.otras-buzz .ob-ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.otras-buzz .ob-ctrl:not(:has(button:not([style*="none"]))) { display: none; }
 .oa-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 34vh; overflow-y: auto; }
 .oa-team { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface2); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
 .oa-team img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
@@ -1276,6 +1280,22 @@ body.round-type-karaoke #headerTimer { display: none !important; }
                 <button class="btn-ghost btn-sm" onclick="markRoundComplete()">&#10004; Marcar ronda completada</button>
             </div>
             <div id="dirIdentidadStatus" style="display:none; margin-top:10px; text-align:center; font-size:13px; color:var(--text2);"></div>
+            <!-- Otras pruebas: pulsador (cola 1º, 2º… con rebote); el acierto cuenta como ganador de la prueba -->
+            <div class="otras-award otras-buzz" id="otrasBuzz" style="display:none">
+                <h4>&#128308; Pulsador <span class="ob-hint">el acierto suma los puntos y cuenta como ganador</span></h4>
+                <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; align-items:center;">
+                    <button class="btn-success btn-sm buzzer-open-btn" onclick="emit('director:open_buzzer')">Abrir</button>
+                    <button class="btn-danger btn-sm buzzer-close-btn" onclick="emit('director:close_buzzer')">Cerrar</button>
+                    <button class="btn-ghost btn-sm" onclick="emit('director:reset_buzzer')">Reset</button>
+                    <div class="buzzer-alert" id="otBuzzerAlert"></div>
+                </div>
+                <div class="pulsador-queue-list" id="otQueueList"><div class="pq-empty">Nadie ha pulsado a&uacute;n</div></div>
+                <div class="ob-ctrl">
+                    <span class="buzzer-first-name" id="otFirstName"></span>
+                    <button class="btn-success" id="otBtnCorrect" onclick="markFirst(true)" style="display:none;">&#10004; Acierto</button>
+                    <button class="btn-danger" id="otBtnWrong" onclick="markFirst(false)" style="display:none;">&#10008; Fallo</button>
+                </div>
+            </div>
             <div class="otras-award" id="otrasAwardQ" style="display:none"></div>
         </div>
 
@@ -1971,7 +1991,7 @@ function renderRoundIntro() {
         startBtn.innerHTML = '&#10003; Terminar ronda';
         startBtn.onclick = function() { handleFinishRound(); };
     } else {
-        if (ds.currentRound.type === 'otras') document.getElementById('introSub').textContent = ds.questions.length + (ds.questions.length === 1 ? ' paso' : ' pasos') + ' · prueba de sala: en cada paso marcas quién gana y suma sus puntos';
+        if (ds.currentRound.type === 'otras') document.getElementById('introSub').textContent = ds.questions.length + (ds.questions.length === 1 ? ' paso' : ' pasos') + ' · prueba de sala con pulsador: el acierto suma los puntos; también puedes marcar a mano quién gana';
         startBtn.innerHTML = '&#9654; Empezar ronda';
         startBtn.onclick = function() { emit('director:start_round'); };
     }
@@ -3833,6 +3853,8 @@ function revealLocked(ds) {
 var OTRAS_AWARD_EL = { round_intro: 'otrasAwardIntro', question: 'otrasAwardQ', answer_revealed: 'otrasAwardA' };
 function renderOtrasAward() {
     var ds = S.director, o = ds && ds.otras;
+    // Pulsador de la prueba: en cada paso con la pregunta en curso
+    document.getElementById('otrasBuzz').style.display = (ds && ds.phase === 'question' && ds.currentRound && ds.currentRound.type === 'otras' && (ds.questions || []).length) ? '' : 'none';
     Object.keys(OTRAS_AWARD_EL).forEach(function(ph) {
         var el = document.getElementById(OTRAS_AWARD_EL[ph]);
         if (!o || ds.phase !== ph) { el.style.display = 'none'; el._h = ''; return; }
@@ -4013,6 +4035,7 @@ function renderBuzzer() {
     _renderBuzzerInto('imgBuzzerAlert', 'imgQueueList', 'imgFirstName', 'imgBtnCorrect', 'imgBtnWrong');
     _renderBuzzerInto('ifBuzzerAlert', 'ifQueueList', 'ifFirstName', 'ifBtnCorrect', 'ifBtnWrong');
     _renderBuzzerInto('cnBuzzerAlert', 'cnQueueList', 'cnFirstName', 'cnBtnCorrect', 'cnBtnWrong');
+    _renderBuzzerInto('otBuzzerAlert', 'otQueueList', 'otFirstName', 'otBtnCorrect', 'otBtnWrong');
     cnCheckBuzz();
 }
 

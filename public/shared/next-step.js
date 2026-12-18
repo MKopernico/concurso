@@ -9,7 +9,8 @@
   if (root) root.GSNextStep = api;
 })(typeof self !== 'undefined' ? self : this, function () {
 
-const BUZZ = new Set(['pulsador', 'imagen', 'imagen_fija', 'cancion', 'aclara', 'ruleta']);
+// Otras pruebas también: lleva pulsador (si el paso no tiene respuesta, se pasa de largo antes)
+const BUZZ = new Set(['pulsador', 'imagen', 'imagen_fija', 'cancion', 'aclara', 'ruleta', 'otras']);
 const OPEN_FIRST = {
     multirespuesta: 'Abrir opciones', boom: 'Abrir opciones', identidad: 'Abrir opciones',
     cifras: 'Empezar las cuentas', letras: 'Empezar', precio: 'Iniciar tiempo',

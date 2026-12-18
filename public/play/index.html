@@ -1361,6 +1361,8 @@ function connectSocket(onReady) {
 
     socket.on('estado_pulsador_cambio', function(d) {
         if (S.ps) { S.ps.pulsadorActivo = d.activo; S.ps.colaPulsador = d.cola; }
+        // Otras pruebas: abrir o cerrar el pulsador cambia la pantalla (logo ↔ botón)
+        if (S.ps && S.ps.roundType === 'otras' && S.ps.phase === 'question') renderGamePhase();
         renderBuzzerStatus();
         renderPicStatus();
     });
@@ -1864,8 +1866,12 @@ function renderGamePhase() {
             renderCifras(); document.getElementById('gp-cifras').classList.add('active');
         } else if (type === 'karaoke') {
             renderKaraokePlay(); document.getElementById('gp-karaoke').classList.add('active');
+        } else if (type === 'otras' && otrasBuzzOn(ps)) {
+            // Prueba de sala con el pulsador abierto (o alguien ya ha pulsado): el botón, como en Pulsador
+            timerBar.style.display = 'none';
+            renderBuzzer(); document.getElementById('gp-buzzer').classList.add('active');
         } else if (type === 'otras') {
-            // Prueba de sala: sin nada que hacer en el iPad; el logo de la prueba y «mirad la pantalla»
+            // Prueba de sala con el pulsador cerrado: el logo de la prueba y «mirad la pantalla»
             timerBar.style.display = 'none';
             var _orl = document.getElementById('idleRoundLogo');
             var _orSrc = (ps.roundTheme && ps.roundTheme.logo) || (ps.typeTheme && ps.typeTheme.logo) || (ps.gameTheme && ps.gameTheme.logo) || null;
@@ -2011,10 +2017,15 @@ function submitMulti() {
 }
 
 // ── Buzzer ──
+// Otras pruebas: el botón sale cuando el coordinador abre el pulsador y se queda mientras alguien
+// haya pulsado o fallado en el paso (para ver su turno o el aviso de que ya falló)
+function otrasBuzzOn(ps) {
+    return !!(ps && (ps.pulsadorActivo || (ps.colaPulsador || []).length || (ps.buzzerFailed || []).length));
+}
 function renderBuzzer() {
     var ps = S.ps, q = ps.question; if (!q) return;
     var c = q.content || {};
-    var isPulsadorLike = ps.roundType === 'pulsador' || ps.roundType === 'ruleta' || ps.roundType === 'imagen' || ps.roundType === 'imagen_fija' || ps.roundType === 'aclara' || ps.roundType === 'pictionary' || ps.roundType === 'tabu';
+    var isPulsadorLike = ps.roundType === 'pulsador' || ps.roundType === 'ruleta' || ps.roundType === 'imagen' || ps.roundType === 'imagen_fija' || ps.roundType === 'aclara' || ps.roundType === 'pictionary' || ps.roundType === 'tabu' || ps.roundType === 'otras';
     var stmtEl = document.getElementById('buzzerStatement');
     if (ps.roundType === 'tabu') {
         // Quién explica (en el modo sin pantalla se ve en el escenario y esto se oculta)
@@ -2042,7 +2053,7 @@ function renderBuzzerStatus() {
     var ps = S.ps; if (!ps) return;
     var btn = document.getElementById('buzzBtn');
     var status = document.getElementById('buzzStatus');
-    var isPulsadorLike = ps.roundType === 'pulsador' || ps.roundType === 'ruleta' || ps.roundType === 'imagen' || ps.roundType === 'imagen_fija' || ps.roundType === 'aclara' || ps.roundType === 'pictionary' || ps.roundType === 'tabu';
+    var isPulsadorLike = ps.roundType === 'pulsador' || ps.roundType === 'ruleta' || ps.roundType === 'imagen' || ps.roundType === 'imagen_fija' || ps.roundType === 'aclara' || ps.roundType === 'pictionary' || ps.roundType === 'tabu' || ps.roundType === 'otras';
     var myEntry = ps.colaPulsador && ps.colaPulsador.find(function(p) { return p.id === S.myTeamId; });
     var hasBuzzed = !!myEntry;
     var myPos = hasBuzzed ? ps.colaPulsador.indexOf(myEntry) + 1 : 0;

@@ -747,7 +747,7 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
             <p id="otras-round-note" style="display:none; font-size:12px; color:var(--text2); line-height:1.5; margin:-4px 0 12px">
                 Cada ronda es una prueba de sala (patata caliente, adivina el refrán…): pon su <b>logo en la ronda</b>, abajo.
                 Puede ir <b>sin preguntas</b> (solo se ve el logo) o con una pregunta por paso, con instrucciones y respuesta opcionales (texto y foto).
-                Sin pulsador ni tiempo: en el coordinador marcas quién gana y se le suman los <b>puntos</b> de abajo del tirón (cada pregunta puede llevar los suyos).
+                Sin tiempo y con <b>pulsador</b> si lo quieres (el coordinador lo abre; 1º, 2º… y rebote si alguien falla, con la <b>penalización</b> de abajo). También puedes marcar a mano quién gana: se le suman los <b>puntos</b> de abajo del tirón (cada pregunta puede llevar los suyos).
             </p>
             <div class="field-row-3" id="round-points-row">
                 <div class="field" id="field-cfg-time"><label>Tiempo (seg)</label><input type="number" name="cfg_time" value="30" min="5"></div>
@@ -1735,7 +1735,6 @@ function toggleTimeField(type) {
     var otras = type === 'otras';
     document.getElementById('otras-round-note').style.display = otras ? '' : 'none';
     document.getElementById('field-cfg-time').style.display = otras ? 'none' : '';
-    document.getElementById('field-cfg-penalty').style.display = otras ? 'none' : '';
     if (isPic || type === 'cifras' || type === 'letras') {
         el.style.opacity = ''; el.title = '';
         el.querySelector('input').disabled = false;

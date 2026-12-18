@@ -1461,7 +1461,7 @@ function autoScoreBoom(state) {
     }
 }
 
-const BUZZER_RESULT_TYPES = new Set(['pulsador', 'ruleta', 'imagen', 'imagen_fija', 'cancion', 'aclara', 'pictionary', 'tabu']);
+const BUZZER_RESULT_TYPES = new Set(['pulsador', 'ruleta', 'imagen', 'imagen_fija', 'cancion', 'aclara', 'pictionary', 'tabu', 'otras']);
 function computeLastQuestionScores(state) {
     const ds = state.director;
     const q = ds.questions[ds.currentQuestionIdx];
@@ -3391,15 +3391,25 @@ function attachSocketHandlers(io) {
             // Pulsador y pruebas sin tiempo: puntos enteros; con tiempo (Pictionary), mitad fija + rapidez desde que pulsó
             const timedPts = isNoTimerRound(ds) ? cfg.points : speedPts(cfg, ds, typeof qEntry.rem === 'number' ? qEntry.rem : ds.timer.remaining);
             // Imagen que se aclara: vale según lo nítida que estaba cuando pulsó
-            const won = (ds.aclara && typeof qEntry.pts === 'number') ? qEntry.pts : timedPts;
+            let won = (ds.aclara && typeof qEntry.pts === 'number') ? qEntry.pts : timedPts;
+            let addPts = won;
+            // Otras pruebas: acertar al pulsar es ganar la prueba («¿Quién gana?»): se apunta ahí, así
+            // desmarcarlo quita justo eso; si ya estaba marcado como ganador, no suma otra vez
+            const oKey = otrasKey(ds);
+            if (oKey) {
+                if (!ds.otrasAwards) ds.otrasAwards = {};
+                const aw = ds.otrasAwards[oKey] || (ds.otrasAwards[oKey] = {});
+                if (Object.prototype.hasOwnProperty.call(aw, data.teamId)) { won = aw[data.teamId]; addPts = 0; }
+                else aw[data.teamId] = won;
+            }
             if (!ds.scores[data.teamId]) ds.scores[data.teamId] = 0;
-            ds.scores[data.teamId] += won;
+            ds.scores[data.teamId] += addPts;
             // Con un acierto la pregunta está resuelta: se cierra el pulsador, se vacía la cola (si
             // no, el siguiente aparecería como «primero» y con turno) y se revela la respuesta.
             // El coordinador pasa a la siguiente cuando quiera.
             ds.buzzerWinner = data.teamId;
             ds.buzzerPoints = won;
-            logAction(state, { action: 'correct', team: teamName(state, data.teamId), pts: won });
+            logAction(state, { action: 'correct', team: teamName(state, data.teamId), pts: addPts });
             // Pictionary: el equipo que dibujaba se lleva sus puntos (si la ronda los da)
             const pic = ds.pictionary;
             if (pic && pic.mode === 'equipos' && pic.drawer && pic.drawer !== data.teamId && state.equipos.some(e => e.id === pic.drawer)) {
@@ -3592,6 +3602,8 @@ function attachSocketHandlers(io) {
                 pts = -aw[data.teamId];
                 delete aw[data.teamId];
                 if (!Object.keys(aw).length) delete ds.otrasAwards[key];
+                // Era el que acertó al pulsar: deja de constar como acierto
+                if (ds.buzzerWinner === data.teamId) { ds.buzzerWinner = null; ds.buzzerPoints = 0; }
             } else {
                 pts = otrasPoints(state);
                 aw[data.teamId] = pts;
@@ -3599,11 +3611,14 @@ function attachSocketHandlers(io) {
             ds.scores[data.teamId] += pts;
             if (pts !== 0) logAction(state, { action: 'points', team: teamName(state, data.teamId), pts });
             if (ds.phase !== 'round_intro') {
-                const lqs = {};
-                for (const eq of state.equipos) lqs[eq.id] = { answer: null, correct: false, points: 0, noAnswer: true };
-                ds.lastQuestionScores = Object.assign(lqs, otrasScores(state));
+                // Ganadores, y también quién falló al pulsar
+                computeLastQuestionScores(state);
                 const q = ds.questions[ds.currentQuestionIdx];
-                if (q && ds.questionResults && ds.questionResults[q.id]) ds.questionResults[q.id].lastQuestionScores = ds.lastQuestionScores;
+                if (q && ds.questionResults && ds.questionResults[q.id]) {
+                    ds.questionResults[q.id].lastQuestionScores = ds.lastQuestionScores;
+                    ds.questionResults[q.id].buzzerWinner = ds.buzzerWinner || null;
+                    ds.questionResults[q.id].buzzerPoints = ds.buzzerPoints || 0;
+                }
             }
             broadcastDirector(io, gameId, state);
         });

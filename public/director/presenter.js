@@ -130,17 +130,21 @@ var PV = (function () {
         var d = D(), t = type();
         if (d.phase === 'question' && t === 'karaoke') return '<div class="pv-card pv-note">El karaoke se lleva desde el panel de la prueba (asignar colores, avanzar y puntuar).</div>';
         if (d.phase === 'question' && (BUZZ.has(t) || t === 'pictionary' || t === 'tabu')) {
+            var bz;
             if (S.colaPulsador.length) {
                 var first = S.colaPulsador[0];
                 var rest = S.colaPulsador.slice(1).map(function (e, i) { return (i + 2) + '. ' + esc(e.nombre); }).join(' · ');
-                return '<div class="pv-card pv-buzz"><small>Ha pulsado</small><div class="who">' + esc(first.nombre) + '</div>'
+                bz = '<div class="pv-card pv-buzz"><small>Ha pulsado</small><div class="who">' + esc(first.nombre) + '</div>'
                     + (rest ? '<div class="pv-queue">En cola: ' + rest + '</div>' : '') + '</div>';
+            } else {
+                var failed = (d.buzzerFailed || []).map(teamName);
+                var txt = d.buzzerWinner ? '&#10004; Acertó <b>' + esc(teamName(d.buzzerWinner)) + '</b>'
+                    : S.pulsadorActivo ? '&#128276; Pulsador abierto · esperando' : 'Pulsador cerrado';
+                bz = '<div class="pv-card pv-note" style="font-size:17px">' + txt
+                    + (failed.length ? '<div class="pv-hints">Han fallado: ' + failed.map(esc).join(', ') + '</div>' : '') + '</div>';
             }
-            var failed = (d.buzzerFailed || []).map(teamName);
-            var txt = d.buzzerWinner ? '&#10004; Acertó <b>' + esc(teamName(d.buzzerWinner)) + '</b>'
-                : S.pulsadorActivo ? '&#128276; Pulsador abierto · esperando' : 'Pulsador cerrado';
-            return '<div class="pv-card pv-note" style="font-size:17px">' + txt
-                + (failed.length ? '<div class="pv-hints">Han fallado: ' + failed.map(esc).join(', ') + '</div>' : '') + '</div>';
+            // Otras pruebas: el pulsador y, debajo, «¿Quién gana?» (también se puede dar a mano)
+            return t === 'otras' ? bz + otrasAwardHtml() : bz;
         }
         if (correcting()) return '<div class="pv-card pv-warn pv-note">Corrigiendo: toca cada respuesta para cambiarla entre ✓ y ✗; luego, «Revelar».</div>';
         if (d.phase === 'question' && (d.optionsRevealed || t === 'precio' || t === 'abierta' && d.abierta && d.abierta.step === 'open')) {
@@ -299,6 +303,8 @@ var PV = (function () {
         } else if (d.phase === 'question') {
             if (!$('pvTimer').classList.contains('off')) add('+10 s', function () { emit('director:extend_timer', { seconds: 10 }); });
             if ((BUZZ.has(t) || t === 'pictionary' || t === 'tabu') && S.pulsadorActivo && !S.colaPulsador.length) add('Cerrar pulsador', function () { emit('director:close_buzzer'); });
+            // Otras pruebas: en un paso sin respuesta el botón grande pasa de largo; el pulsador, aquí
+            if (t === 'otras' && !S.pulsadorActivo && !S.colaPulsador.length && !d.buzzerWinner) add('&#128308; Abrir pulsador', function () { emit('director:open_buzzer'); });
             if (t === 'aclara') {
                 if (d.aclara && d.aclara.running) add('&#9208; Pausa', function () { emit('director:aclara_pause'); });
                 else add('&#9654; Aclarar', function () { emit('director:aclara_play'); });
