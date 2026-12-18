@@ -384,6 +384,7 @@ function themeToConfigRows(theme) {
     const rows = [];
     const add = (field, val) => { if (val !== undefined && val !== null && val !== '') rows.push([field, val]); };
     add('logo', theme.logo);
+    add('logo_cliente', theme.clientLogo);
     add('color_primario', theme.primaryColor);
     add('color_secundario', theme.secondaryColor);
     add('fondo_tipo', theme.backgroundType);
@@ -412,6 +413,7 @@ function configRowsToTheme(rows) {
     }
     const theme = {};
     if (map.logo) theme.logo = map.logo;
+    if (map.logo_cliente) theme.clientLogo = map.logo_cliente;
     if (map.color_primario) theme.primaryColor = map.color_primario;
     if (map.color_secundario) theme.secondaryColor = map.color_secundario;
     if (map.fondo_tipo && map.fondo_tipo !== 'none') {

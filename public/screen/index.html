@@ -679,6 +679,32 @@ html.embed .cfs-target { font-size: clamp(3.4rem, 12vh, 7rem); }
 body.karaoke-screen-active .timer-strip,
 body.karaoke-screen-active .timer-big,
 body.karaoke-screen-active .round-logo { display: none !important; }
+
+/* ═══════════════ LOGO DEL CLIENTE (theme.clientLogo) ═══════════════ */
+/* Pequeño y fijo arriba a la izquierda en todas las fases (salvo karaoke). Alto ≈ 9 % de la
+   ventana, dentro de la franja --hdr; el reloj va a la derecha y el logo de ronda en el centro.
+   Sin logo de cliente no existe la clase has-client-logo y nada de esto aplica. */
+:root { --clh: clamp(40px, 9vh, 100px); --clw: min(16vw, 260px); --clt: clamp(8px, 1.6vh, 18px); --clband: calc(var(--clh) + 2 * var(--clt)); }
+.client-logo { position: fixed; top: var(--clt); left: calc(var(--clt) + 4px); height: var(--clh); width: auto; max-width: var(--clw);
+    object-fit: contain; object-position: left top; z-index: 53; pointer-events: none; filter: drop-shadow(0 0 8px rgba(0,0,0,.45)); }
+body.karaoke-screen-active .client-logo { display: none !important; }
+/* El logo de ronda (centrado) no llega a la esquina del cliente */
+html.has-client-logo .round-logo { max-width: min(400px, calc(100vw - 2 * (var(--clw) + var(--clt)) - 40px)); }
+/* Cola del pulsador encima de la imagen (arriba, de lado a lado): deja libre la esquina del logo */
+html.has-client-logo #phase-question.queue-over:not(.pic-mode) #buzzerQueue { left: calc(var(--clw) + var(--clt) + 16px); right: calc(var(--clw) + var(--clt) + 16px); }
+/* Incrustada en el iPad el escenario es estrecho (entre los dos logos se partía en dos filas):
+   la cola baja justo por debajo del logo y usa todo el ancho, encima de la imagen como siempre */
+html.embed.has-client-logo #phase-question.queue-over:not(.pic-mode) #buzzerQueue { top: calc(var(--clh) + 2 * var(--clt)); left: 8px; right: 8px; }
+/* Pruebas a pantalla completa: la imagen empieza por debajo del logo */
+html.has-client-logo #imagenScreenWrap,
+html.has-client-logo #aclaraScreenWrap,
+html.has-client-logo #imagenFijaWrap:not(:has(> .if-logo)),
+html.has-client-logo #cancionScreenWrap:not(:has(> .cn-logo)) { padding-top: var(--clband); }
+html.has-client-logo #imagenFijaWrap:has(> .if-logo),
+html.has-client-logo #cancionScreenWrap:has(> .cn-logo) { padding-top: max(16px, calc(var(--clband) - 110px)); }
+html.has-client-logo .pic-scr-head { padding-left: max(180px, calc(var(--clw) + var(--clt) + 16px)); padding-right: max(180px, calc(var(--clw) + var(--clt) + 16px)); }
+html.has-client-logo #picScreenWrap { padding-top: max(2vh, calc(var(--clband) - var(--clh) / 2)); }
+html.embed.has-client-logo .pic-scr-head { padding-left: calc(var(--clw) + var(--clt) + 8px); padding-right: calc(var(--clw) + var(--clt) + 8px); }
 </style>
 </head>
 <body>
@@ -692,6 +718,7 @@ body.karaoke-screen-active .round-logo { display: none !important; }
     <div class="timer-big" id="timerBig" style="display:none">00:00</div>
     <div class="round-label" id="roundLabel"></div>
     <img class="round-logo" id="roundLogo" style="display:none">
+    <img class="client-logo" id="clientLogo" alt="" style="display:none">
 
     <!-- LOBBY -->
     <div class="phase active" id="phase-lobby">
@@ -3141,7 +3168,21 @@ function applyTheme(theme) {
     if (theme.logo) logo.src = theme.logo;
     else logo.style.display = 'none';
 
+    applyClientLogo(theme.clientLogo);
+
     createParticles(theme.primaryColor || '#00d4ff');
+}
+
+// Logo del cliente (theme.clientLogo): fijo arriba a la izquierda. Si no carga, como si no hubiera.
+function applyClientLogo(url) {
+    var img = document.getElementById('clientLogo');
+    var root = document.documentElement;
+    url = typeof url === 'string' ? url.trim() : '';
+    if (!url) { img.style.display = 'none'; img.removeAttribute('src'); root.classList.remove('has-client-logo'); return; }
+    img.onerror = function() { img.style.display = 'none'; root.classList.remove('has-client-logo'); };
+    img.onload = function() { img.style.display = ''; root.classList.add('has-client-logo'); };
+    if (img.getAttribute('src') !== url) img.src = url;
+    img.style.display = ''; root.classList.add('has-client-logo');
 }
 
 function applyRoundTheme(roundTheme) {

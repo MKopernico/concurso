@@ -573,6 +573,14 @@ label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: 
                 </div>
                 <img id="preview-game-logo" class="img-preview" style="display:none; margin-top:8px" onclick="this.style.display='none'; this.closest('.field').querySelector('[name=theme_logo]').value=''">
             </div>
+            <div class="field"><label>Logo del cliente <span style="font-size:12px; color:var(--text2); font-weight:normal; text-transform:none; letter-spacing:0">(opcional: sale pequeño arriba a la izquierda en la pantalla y en los iPads durante todo el juego)</span></label>
+                <div class="upload-row">
+                    <input type="text" name="theme_client_logo" placeholder="URL del logo del cliente (o sube uno)" oninput="setClientLogoPreview(this.value)">
+                    <label class="btn-ghost btn-sm btn-upload" style="cursor:pointer">Subir<input type="file" accept="image/*" style="display:none" onchange="uploadFile(this,'theme_client_logo')"></label>
+                    <button type="button" class="btn-ghost btn-sm" onclick="openMediaPicker('images', function(url){ document.querySelector('[name=theme_client_logo]').value = url; setClientLogoPreview(url); })">&#128193;</button>
+                </div>
+                <img id="preview-client-logo" class="img-preview" style="display:none; margin-top:8px" title="Quitar" onclick="this.closest('.field').querySelector('[name=theme_client_logo]').value=''; setClientLogoPreview('')">
+            </div>
             <div class="field"><label>Fondo del juego</label>
                 <div class="bg-type-row" id="game-bg-type">
                     <button type="button" class="bg-type-btn active" data-val="none" onclick="setGameBgType('none')">Sin fondo</button>
@@ -3010,6 +3018,7 @@ async function uploadFile(fileInput, targetFieldName) {
         if (field) field.value = data.url;
         const preview = document.getElementById('preview-game-logo');
         if (targetFieldName === 'theme_logo' && preview) { preview.src = data.url; preview.style.display = ''; }
+        if (targetFieldName === 'theme_client_logo') setClientLogoPreview(data.url);
         toast(uploadedMsg('Archivo subido', shr), shr.reduced ? 4500 : 3000);
     } catch (e) { toast('Error subiendo: ' + e.message); }
 }
@@ -3157,10 +3166,19 @@ async function uploadMusicFiles(input) {
     }
 }
 
+function setClientLogoPreview(url) {
+    const p = document.getElementById('preview-client-logo');
+    if (!p) return;
+    url = String(url || '').trim();
+    if (url) { p.src = url; p.style.display = ''; } else { p.removeAttribute('src'); p.style.display = 'none'; }
+}
+
 function buildThemeFromForm(form) {
     const theme = {};
     const logo = form.theme_logo.value.trim();
     if (logo) theme.logo = logo;
+    const clientLogo = form.theme_client_logo.value.trim();
+    if (clientLogo) theme.clientLogo = clientLogo;
     const primary = form.theme_primary.value;
     if (primary && primary !== '#00d4ff') theme.primaryColor = primary;
     const secondary = form.theme_secondary.value;
@@ -3224,6 +3242,8 @@ function populateThemeForm(form, theme) {
     form.theme_logo.value = theme.logo || '';
     const preview = document.getElementById('preview-game-logo');
     if (theme.logo) { preview.src = theme.logo; preview.style.display = ''; } else { preview.style.display = 'none'; }
+    form.theme_client_logo.value = theme.clientLogo || '';
+    setClientLogoPreview(theme.clientLogo || '');
     form.theme_primary.value = theme.primaryColor || '#00d4ff';
     form.theme_primary_hex.value = theme.primaryColor || '';
     form.theme_secondary.value = theme.secondaryColor || '#fbbf24';

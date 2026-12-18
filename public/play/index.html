@@ -427,6 +427,8 @@ input:focus { border-color: var(--accent); }
 
 /* ── Round logo in game-top ── */
 .game-top .round-logo-img { max-height: 32px; max-width: 80px; object-fit: contain; border-radius: 4px; }
+/* Logo del cliente (theme.clientLogo): a la izquierda de la barra, separado del resto por una raya */
+.game-top .client-logo-img { height: 32px; width: auto; max-width: min(24vw, 150px); object-fit: contain; object-position: left center; flex-shrink: 0; padding-right: 12px; border-right: 1px solid var(--border); box-sizing: content-box; }
 
 /* ── Karaoke play ── */
 .gp-karaoke { padding: 0; }
@@ -696,6 +698,7 @@ body.karaoke-active .player-timer-bar { display: none !important; }
 <!-- ═══ Screen 4: In-game ═══ -->
 <div class="screen" id="screen-game">
     <div class="game-top">
+        <img class="client-logo-img" id="playerClientLogo" alt="" style="display:none;">
         <img class="round-logo-img" id="playerRoundLogo" style="display:none;" src="">
         <div class="my-team" id="myTeamName">-</div>
         <div class="round-label" id="roundLabel">-</div>
@@ -1498,6 +1501,16 @@ function applyPlayerTheme(theme) {
     var root = document.documentElement;
     if (theme.primaryColor) { root.style.setProperty('--accent', theme.primaryColor); root.style.setProperty('--accent-dim', theme.primaryColor + 'cc'); }
     if (theme.secondaryColor) root.style.setProperty('--gold', GameShowShared.Theme.readableOnDark(theme.secondaryColor));
+    // Logo del cliente en la barra de arriba (si no carga, no se ve)
+    var cl = document.getElementById('playerClientLogo');
+    var url = typeof theme.clientLogo === 'string' ? theme.clientLogo.trim() : '';
+    if (cl) {
+        if (!url) { cl.style.display = 'none'; cl.removeAttribute('src'); }
+        else if (cl.getAttribute('src') !== url) {
+            cl.onerror = function() { cl.style.display = 'none'; };
+            cl.src = url; cl.style.display = '';
+        }
+    }
 }
 
 function paintPlayBgLayer(resolved) {

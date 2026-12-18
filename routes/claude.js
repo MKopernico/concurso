@@ -416,7 +416,7 @@ function prepareTheme(raw, base, where, warnings) {
     const t = { ...(base || {}) };
     const bad = [];
     const setUrl = (k) => { if (k in raw) t[k] = mediaUrl(raw[k]) || undefined; };
-    setUrl('logo'); setUrl('homeBackground');
+    setUrl('logo'); setUrl('clientLogo'); setUrl('homeBackground');
     for (const k of ['primaryColor', 'secondaryColor']) if (k in raw) { const v = str(raw[k]); if (v && !HEX.test(v)) bad.push(`${k} tiene que ser «#rrggbb»`); else t[k] = v || undefined; }
     if ('backgroundType' in raw) {
         const bt = str(raw.backgroundType);

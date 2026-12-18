@@ -188,7 +188,8 @@ const POINTS = `# Puntos
 const THEME = `# Tema del juego (theme)
 
 Todo opcional:
-- logo: "/uploads/images/logo.png"
+- logo: "/uploads/images/logo.png" → logo del juego (portada, menús, cabecera del iPad fuera de ronda)
+- clientLogo: "/uploads/images/logo-cliente.png" → logo del cliente (empresa o colegio que contrata): pequeño y fijo arriba a la izquierda de la pantalla de sala y en la barra del iPad durante todo el juego (salvo karaoke). Mejor con fondo transparente y apaisado. Sin clientLogo no sale nada.
 - primaryColor / secondaryColor: "#rrggbb" (el secundario se aclara solo si es oscuro)
 - backgroundType: "none" | "color" | "gradient" | "image", con backgroundColor ("#rrggbb"), backgroundGradient (nightSky, deepOcean, sunset, aurora, neon, forest, fire o un CSS) o backgroundImage ("/uploads/images/…")
 - backgroundApplyToAll: true → el fondo del juego en todas las pruebas
