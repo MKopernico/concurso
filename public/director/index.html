@@ -2847,7 +2847,7 @@ function cnRenderHint() {
     if (!ds || !el) return;
     var cola = S.colaPulsador || [];
     if (ds.phase === 'answer_revealed') { el.innerHTML = ds.buzzerWinner ? '&#10004; Resuelta: ' + esc((S.equipos.find(function(e) { return e.id === ds.buzzerWinner; }) || {}).nombre || '') + ' acertó' : '&#10004; Resuelta. ▶ vuelve a poner la canción (sin pulsador).'; return; }
-    if (cola.length) { el.innerHTML = '&#128276; <b>' + esc(cola[0].nombre) + '</b> ha pulsado: ✓ Acierto o ✗ Fallo. Con un fallo, ▶ sigue la canción y reabre el pulsador.'; return; }
+    if (cola.length) { el.innerHTML = '&#128276; <b>' + esc(cola[0].nombre) + '</b> ha pulsado: ✓ Acierto o ✗ Fallo. ' + (cola.length > 1 ? 'Con un fallo responde <b>' + esc(cola[1].nombre) + '</b> (2º).' : 'Los demás pueden ponerse 2º. Con un fallo y nadie detrás, ▶ sigue la canción.'); return; }
     if (S.pulsadorActivo) { el.innerHTML = '&#128308; Pulsador abierto'; return; }
     el.innerHTML = '&#9654; Play abre el pulsador. Si alguien pulsa, la música se para.';
 }
@@ -2872,8 +2872,9 @@ function cnPlayPause() {
     if (CancionPlayer.isPlaying()) { CancionPlayer.pause(); return; }
     if (!CancionPlayer.url) { toast('Esta pregunta no tiene canción: «Cambiar canción»'); return; }
     var ds = S.director;
-    // Con la pregunta sin resolver, ▶ (re)abre el pulsador: también tras un fallo
-    if (ds && ds.phase === 'question' && !ds.buzzerWinner && (!S.pulsadorActivo || (S.colaPulsador || []).length)) {
+    // Con la pregunta sin resolver, ▶ (re)abre el pulsador si está cerrado y no queda nadie en la
+    // cola (tras un fallo sin nadie detrás). Con equipos en la cola no la toca: son los rebotes.
+    if (ds && ds.phase === 'question' && !ds.buzzerWinner && !S.pulsadorActivo && !(S.colaPulsador || []).length) {
         CN.lastCola = 0;
         emit('director:open_buzzer');
     }

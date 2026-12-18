@@ -2341,12 +2341,9 @@ function attachSocketHandlers(io) {
                 entry.pts = aclaraPoints(getQuestionConfig(state).points, entry.level);
             }
             state.colaPulsador.push(entry);
-            // Adivina la canción: el primero que pulsa para la música y cierra el pulsador; con un
-            // fallo, el ▶ del coordinador lo vuelve a abrir (decidido por el usuario)
-            if (state.director.phase === 'question' && state.director.currentRound && state.director.currentRound.type === 'cancion') {
-                state.pulsadorActivo = false;
-                io.to(roomOf(gameId)).emit('estado_pulsador_cambio', { activo: false, cola: state.colaPulsador });
-            }
+            // Adivina la canción: el primero que pulsa para la música (lo hace el coordinador al ver
+            // la cola), pero el pulsador sigue abierto para que los demás se pongan 2º, 3º… y haya
+            // rebote si falla (decidido por el usuario, dic. 2026)
             // Pictionary: el tiempo se para mientras responden (vuelve a correr si fallan)
             if (pic && state.director.phase === 'question' && state.director.timer.running) {
                 stopTimer(state, gameId, io);
@@ -3443,6 +3440,13 @@ function attachSocketHandlers(io) {
                 ds.aclara.running = true; ds.aclara.since = Date.now();
             }
             picResume();
+            // Adivina la canción: si tras el fallo no queda nadie en la cola, la música está parada y
+            // se cierra el pulsador; el ▶ del coordinador sigue la canción y lo vuelve a abrir.
+            // Si queda alguien, sigue abierto y responde el siguiente (rebote).
+            if (ds.phase === 'question' && ds.currentRound && ds.currentRound.type === 'cancion' && !state.colaPulsador.length && state.pulsadorActivo) {
+                state.pulsadorActivo = false;
+                io.to(roomOf(gameId)).emit('estado_pulsador_cambio', { activo: false, cola: state.colaPulsador });
+            }
             io.to(roomOf(gameId)).emit('actualizar_pulsador_lista', state.colaPulsador);
             broadcastDirector(io, gameId, state);
         });

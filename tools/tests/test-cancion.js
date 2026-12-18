@@ -1,7 +1,7 @@
 // Ejecutar desde la carpeta del proyecto:  node tools/tests/test-cancion.js
 // Arranca su propio servidor con una base de datos temporal (no toca tus datos).
-// «Adivina la canción» simplificada: el primero que pulsa cierra el pulsador (la música se para en
-// el coordinador), un fallo deja reabrirlo, canción y respuesta cambiadas en directo solo para la
+// «Adivina la canción» simplificada: el primero que pulsa para la música (en el coordinador) y los
+// demás se ponen 2º, 3º (rebote si falla); un fallo sin nadie detrás cierra el pulsador y ▶ lo reabre, canción y respuesta cambiadas en directo solo para la
 // partida (la sala ve la nueva al resolver), nada del audio llega a iPads ni sala, formato nuevo
 // (chaos sí/no, sin preset) en backoffice/Excel/Claude, y audios borrados fuera de la playlist y de
 // la precarga del coordinador (los «mp3 que no existen» de Solventum).
@@ -88,20 +88,25 @@ const connected = (s) => new Promise(r => s.connected ? r() : s.once('connect', 
     check('La sala tampoco recibe el audio', sc && !('audio' in sc) && !('answer' in sc), sc);
     check('El coordinador sí tiene la canción de la pregunta', d.state.director.questions[0].content.audio === aOrig);
 
-    // ── ▶ abre el pulsador; el primero que pulsa lo cierra (los demás ya no entran)
+    // ── ▶ abre el pulsador; el primero que pulsa para la música pero el pulsador sigue abierto:
+    //    los demás se ponen 2º, 3º… y si falla responde el siguiente (rebote)
     d.emit('director:open_buzzer'); await wait(200);
-    P[1].emit('pulsar_boton'); await wait(60); P[2].emit('pulsar_boton'); await wait(300);
-    check('El primero que pulsa cierra el pulsador (la música se para)', d.state.pulsadorActivo === false && d.state.colaPulsador.length === 1 && d.state.colaPulsador[0].id === T[1], { activo: d.state.pulsadorActivo, cola: d.state.colaPulsador.map(x => x.id) });
-    check('Los iPads ven el pulsador cerrado', P[2].sync && P[2].sync.pulsadorActivo === false);
+    P[1].emit('pulsar_boton'); await wait(60); P[0].emit('pulsar_boton'); await wait(300);
+    check('Pulsa el primero y el pulsador sigue abierto: el otro entra 2º', d.state.pulsadorActivo === true && d.state.colaPulsador.length === 2 && d.state.colaPulsador[0].id === T[1] && d.state.colaPulsador[1].id === T[0], { activo: d.state.pulsadorActivo, cola: d.state.colaPulsador.map(x => x.id) });
+    check('Los iPads ven el pulsador abierto', P[2].sync && P[2].sync.pulsadorActivo === true);
     cmd('director:mark_wrong', { teamId: T[1] }); await wait(300);
-    check('Fallo: resta la penalización y sigue en la pregunta con el pulsador cerrado', d.state.director.scores[T[1]] === -10 && d.state.director.phase === 'question' && !d.state.pulsadorActivo, { s: d.state.director.scores[T[1]], ph: d.state.director.phase });
+    check('Fallo con alguien detrás: resta la penalización, el 2º pasa a responder y el pulsador sigue abierto', d.state.director.scores[T[1]] === -10 && d.state.director.phase === 'question' && d.state.pulsadorActivo === true && d.state.colaPulsador.length === 1 && d.state.colaPulsador[0].id === T[0], { s: d.state.director.scores[T[1]], ph: d.state.director.phase, activo: d.state.pulsadorActivo, cola: d.state.colaPulsador.map(x => x.id) });
+    P[1].emit('pulsar_boton'); await wait(250);
+    check('Quien falló no puede volver a pulsar', d.state.colaPulsador.length === 1);
+    cmd('director:mark_wrong', { teamId: T[0] }); await wait(300);
+    check('Fallo sin nadie detrás: se cierra el pulsador (la música está parada)', !d.state.pulsadorActivo && d.state.colaPulsador.length === 0 && d.state.director.phase === 'question', { activo: d.state.pulsadorActivo });
     P[2].emit('pulsar_boton'); await wait(250);
     check('Con el pulsador cerrado tras el fallo nadie entra hasta el ▶', d.state.colaPulsador.length === 0);
     d.emit('director:open_buzzer'); await wait(200);
     P[1].emit('pulsar_boton'); await wait(150);
     check('▶ reabre el pulsador; quien falló no puede volver a pulsar', d.state.pulsadorActivo === true && d.state.colaPulsador.length === 0);
     P[2].emit('pulsar_boton'); await wait(300);
-    check('Otro equipo pulsa y vuelve a cerrarse', d.state.colaPulsador.length === 1 && d.state.colaPulsador[0].id === T[2] && !d.state.pulsadorActivo);
+    check('Otro equipo pulsa y el pulsador sigue abierto', d.state.colaPulsador.length === 1 && d.state.colaPulsador[0].id === T[2] && d.state.pulsadorActivo === true);
 
     // ── Cambio en directo: canción y respuesta (solo para la partida)
     cmd('director:cancion_set', { qid: q1.id, audio: aOtra, answer: 'La Bamba' }); await wait(300);
