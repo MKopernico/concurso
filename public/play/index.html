@@ -1005,6 +1005,22 @@ document.addEventListener('DOMContentLoaded', function() {
 function goScreen(id) {
     document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
     document.getElementById(id).classList.add('active');
+    if (id === 'screen-game') dropTypingUndo();
+}
+
+// iPad: con algo tecleado antes (código, nombre del equipo, un precio), agitar el iPad —al pulsar
+// con fuerza— saca el aviso de iOS «Deshacer texto tecleado», que tapa el pulsador. Ya en el juego
+// se quita el foco y se vacían por código los campos ya usados: así iOS no tiene nada que deshacer.
+// (Lo que lo evita del todo es apagar «Agitar para deshacer» en Ajustes › Accesibilidad › Tocar.)
+function dropTypingUndo() {
+    try {
+        var a = document.activeElement;
+        if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
+        ['codeInput', 'teamNameInput', 'recoverCodeInput'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el && el.value) el.value = '';
+        });
+    } catch (e) {}
 }
 
 function goBack() {
@@ -1554,7 +1570,7 @@ function onPlayerSync(ps) {
         S.cf = { steps: [], sel: null, op: null, sent: null, just: -1 }; clearTimeout(_cfDraftT);
         S.lt = { idx: [], sent: null }; clearTimeout(_ltDraftT);
         applyYourOrder();
-        var _pi = document.getElementById('precioInput'); if (_pi) _pi.value = '';
+        var _pi = document.getElementById('precioInput'); if (_pi) { if (document.activeElement === _pi) _pi.blur(); _pi.value = ''; }
         hzCancelDrag();
     }
 

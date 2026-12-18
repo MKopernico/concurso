@@ -11,6 +11,9 @@
 /* ═══════════════ RESET & BASE ═══════════════ */
 *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
+    /* Franja de arriba para el logo de ronda: crece con el alto de la ventana (en un portátil sin
+       pantalla completa el logo de 120-140 px fijos pisaba el enunciado) */
+    --hdr: clamp(76px, 16vh, 160px);
     --bg: #0a0a1a; --surface: #12122a; --border: #1e1e3a;
     --cyan: #00d4ff; --gold: #fbbf24; --danger: #ef4444; --green: #22c55e;
     --text: #f0f0f0; --text2: #8888aa;
@@ -54,15 +57,19 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 
 /* ═══════════════ QUESTION PHASE ═══════════════ */
 /* Three-zone layout: header (logo+timer ~12vh), content (flex:1 centered), footer margin (~5vh) */
+/* «safe center»: si el contenido no cabe, se sale por abajo (y fitQuestionPhase lo encoge), nunca
+   por arriba debajo del logo */
 #phase-question { position: absolute; inset: 0; height: 100vh;
-    padding: clamp(100px, 14vh, 160px) clamp(1rem, 3vw, 3rem) clamp(3vh, 5vh, 6vh);
-    display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 2vh, 24px); box-sizing: border-box; }
-.q-statement { flex-shrink: 0; max-height: 28vh; overflow: hidden;
+    padding: var(--hdr) clamp(1rem, 3vw, 3rem) clamp(3vh, 5vh, 6vh);
+    display: flex; flex-direction: column; justify-content: safe center; gap: clamp(10px, 2vh, 24px); box-sizing: border-box; }
+/* Sin tope fijo de alto (cortaba la segunda línea de una respuesta larga): si no cabe,
+   fitQuestionPhase reduce la letra hasta que entra */
+.q-statement { flex-shrink: 0; max-height: 64vh; overflow: hidden;
     font-size: clamp(1.4rem, 2.8vw, 2.4rem); font-weight: 700; text-align: center; line-height: 1.4;
     width: 100%; margin: 0 auto;
     padding: clamp(16px, 2vh, 28px) clamp(20px, 3vw, 40px);
     background: rgba(0,0,0,.60); border-radius: 16px; color: #fff; backdrop-filter: blur(6px); }
-.q-media { max-width: min(500px, 50vw); max-height: 20vh; border-radius: 16px; margin: 10px auto 0; box-shadow: var(--glow-cyan); object-fit: contain; flex-shrink: 0; }
+.q-media { max-width: min(500px, 50vw); max-height: 20vh; border-radius: 16px; margin: 10px auto 0; box-shadow: var(--glow-cyan); object-fit: contain; flex-shrink: 1; min-height: 60px; }
 
 /* Options grid for multirespuesta — 2×2, fills remaining space */
 .q-options { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto;
@@ -96,7 +103,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 /* Precio justo */
 .precio-screen { display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2vh, 24px); width: 100%; flex-shrink: 1; min-height: 0; }
 .precio-screen-img { max-width: min(500px, 55vw); max-height: 28vh; border-radius: 16px; border: 2px solid rgba(255,255,255,.12);
-    box-shadow: 0 8px 40px rgba(0,0,0,.5); object-fit: contain; flex-shrink: 1; }
+    box-shadow: 0 8px 40px rgba(0,0,0,.5); object-fit: contain; flex-shrink: 1; min-height: 60px; }
 .precio-screen-value { font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; color: rgba(255,255,255,.55); text-align: center;
     padding: 12px 40px; border-radius: 16px; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); flex-shrink: 0; }
 .price-answers { display: flex; gap: clamp(10px, 2vh, 24px); flex-wrap: wrap; justify-content: center; flex-shrink: 1; min-height: 0; }
@@ -123,7 +130,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 
 /* ═══════════════ ANSWER REVEALED ═══════════════ */
 #phase-revealed { position: absolute; inset: 0; height: 100vh;
-    padding: clamp(100px, 14vh, 160px) clamp(1rem, 3vw, 3rem) clamp(3vh, 5vh, 6vh);
+    padding: var(--hdr) clamp(1rem, 3vw, 3rem) clamp(3vh, 5vh, 6vh);
     display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 2vh, 24px); box-sizing: border-box; background: transparent; }
 .revealed-label { font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 4px;
     color: #fff; text-shadow: 0 0 10px rgba(255,255,255,.3); flex-shrink: 0; text-align: center; margin-bottom: 8px; }
@@ -468,7 +475,7 @@ html.embed .pic-scr-head { padding-right: 0; padding-left: 0; }
 /* ═══════════════ GAME LOGO ═══════════════ */
 /* Espera inicial: logo grande y flotando, como en la espera entre rondas (gsFloat) */
 .game-logo { max-height: 46vh; max-width: 70vw; object-fit: contain; margin-bottom: 3vh; filter: drop-shadow(0 0 20px rgba(0,0,0,.5)); animation: gsFloat 3s ease-in-out infinite; }
-.round-logo { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); min-height: 120px; max-height: 140px; max-width: 400px; object-fit: contain; z-index: 52; filter: drop-shadow(0 0 10px rgba(0,0,0,.5)); }
+.round-logo { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); min-height: min(120px, calc(var(--hdr) - 22px)); max-height: min(140px, calc(var(--hdr) - 22px)); max-width: 400px; object-fit: contain; z-index: 52; filter: drop-shadow(0 0 10px rgba(0,0,0,.5)); }
 
 /* ═══════════════ ANIMATED BACKGROUNDS ═══════════════ */
 .bg-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; transition: background-image .6s ease, background-color .6s ease, opacity .5s ease; }
@@ -490,7 +497,7 @@ html.embed #imagenScreenWrap, html.embed #aclaraScreenWrap, html.embed #imagenFi
 /* En un escenario estrecho (móvil en vertical) nada se sale por los lados: el logo de ronda tenía
    ancho y alto mínimos pensados para el proyector, y la cola del pulsador también */
 html.embed .lobby-title { font-size: clamp(16px, min(6vw, 7vh), 52px); letter-spacing: 2px; text-align: center; max-width: 92vw; }
-html.embed .round-logo { top: 8px; min-height: 0; max-height: min(140px, 18vh); max-width: min(400px, 80vw); }
+html.embed .round-logo { top: 8px; min-height: 0; max-height: min(140px, calc(var(--hdr) - 14px)); max-width: min(400px, 80vw); }
 html.embed .pulsador-screen-status { max-width: 100%; padding: 12px 20px; letter-spacing: 2px; }
 html.embed .pulsador-screen-queue { width: 100%; margin-top: 16px; }
 html.embed .psq-item { gap: 10px; padding: 10px 14px; }
@@ -1968,6 +1975,35 @@ window.addEventListener('resize', function() {
     _doRenderImageScreen(ps.question.content || {}, ps.question, _imagenNatural.w, _imagenNatural.h);
 });
 
+// Que todo quepa en la fase de pregunta sin cortarse ni meterse bajo el logo: si el contenido se
+// sale (enunciado o respuesta larga, Precio con foto y ganador, ventana baja), se reduce la letra
+// de la caja del enunciado/respuesta (zoom) hasta que entra; las fotos ya encogen solas (CSS).
+// Se recalcula ante cualquier cambio dentro de la fase, al cargar una imagen y al cambiar el tamaño.
+(function () {
+    var ph = document.getElementById('phase-question'), st = document.getElementById('qStatement');
+    if (!ph || !st || typeof MutationObserver === 'undefined') return;
+    var pending = false, mo;
+    function over() { return ph.scrollHeight > ph.clientHeight + 2 || st.scrollHeight > st.clientHeight + 2; }
+    function observe() { mo.observe(ph, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class', 'src'] }); }
+    function fit() {
+        pending = false;
+        mo.disconnect();
+        try {
+            if (st.style.zoom) st.style.zoom = '';
+            if (st.style.display !== 'none' && st.offsetParent && st.textContent.trim()) {
+                var z = 1;
+                while (z > 0.5 && over()) { z = Math.round((z - 0.05) * 100) / 100; st.style.zoom = z; }
+            }
+        } finally { mo.takeRecords(); observe(); }
+    }
+    function schedule() { if (!pending) { pending = true; requestAnimationFrame(fit); } }
+    window.fitQuestionPhase = schedule;
+    mo = new MutationObserver(schedule);
+    observe();
+    ph.addEventListener('load', schedule, true);
+    window.addEventListener('resize', schedule);
+})();
+
 function updateImageTiles(revealed) {
     var tiles = document.querySelectorAll('#imagenScreenGrid .img-tile');
     for (var i = 0; i < tiles.length; i++) {
@@ -2608,6 +2644,9 @@ function renderRevealedInPlace() {
     if (!ps || !ps.question) return;
     var c = ps.question.content || {};
     var type = ps.roundType;
+    // Volviendo a una pregunta ya jugada se llega aquí sin pasar por la fase de pregunta: que no se
+    // quede en pantalla lo de un Precio anterior (foto y ganador)
+    if (type !== 'precio') { var _pa = document.getElementById('priceAnswers'); if (_pa) { _pa.style.display = 'none'; _pa.innerHTML = ''; } }
 
     // Al abrir o recargar la pantalla con la respuesta ya revelada no ha pasado por la fase de
     // pregunta: el enunciado y la imagen se rellenan aquí (cada tipo los ajusta después)
